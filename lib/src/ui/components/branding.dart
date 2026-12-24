@@ -1,5 +1,6 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../icons/featurama_icons.dart';
 import '../theme/featurama_theme.dart';
 
@@ -29,14 +30,15 @@ class Branding extends StatelessWidget {
             FeaturamaLogoIcon(size: 16, color: theme.accent),
             const SizedBox(width: 6),
             Flexible(
-                child: Text(
-              'Powered by Featurama',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: theme.textSecondary,
+              child: Text(
+                'Powered by Featurama',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: theme.textSecondary,
+                ),
               ),
-            )),
+            ),
           ],
         ),
       ),

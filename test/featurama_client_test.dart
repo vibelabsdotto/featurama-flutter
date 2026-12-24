@@ -26,10 +26,7 @@ void main() {
       final options = BaseOptions();
       when(mockDio.options).thenReturn(options);
 
-      FeaturamaClient(
-        apiKey: 'fm_live_test_key',
-        dio: mockDio,
-      );
+      FeaturamaClient(apiKey: 'fm_live_test_key', dio: mockDio);
 
       expect(options.baseUrl, isEmpty);
       expect(options.headers.containsKey('X-Api-Key'), isFalse);
@@ -38,33 +35,38 @@ void main() {
 
     group('getRequests', () {
       test('returns paginated response on success', () async {
-        when(mockDio.get<Map<String, dynamic>>(
-          'https://api.example.test/api/public/requests',
-          options: anyNamed('options'),
-          queryParameters: anyNamed('queryParameters'),
-        )).thenAnswer((_) async => Response(
-              data: {
-                'items': [
-                  {
-                    'id': '123',
-                    'projectId': 'proj_1',
-                    'title': 'Test Request',
-                    'description': 'Test description',
-                    'status': 'Requested',
-                    'source': 'SDK',
-                    'voteCount': 5,
-                    'submitterIdentifier': 'user_1',
-                    'createdAt': '2024-01-15T10:00:00Z',
-                  }
-                ],
-                'totalCount': 1,
-                'page': 1,
-                'pageSize': 20,
-              },
-              statusCode: 200,
-              requestOptions: RequestOptions(
-                  path: 'https://api.example.test/api/public/requests'),
-            ));
+        when(
+          mockDio.get<Map<String, dynamic>>(
+            'https://api.example.test/api/public/requests',
+            options: anyNamed('options'),
+            queryParameters: anyNamed('queryParameters'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            data: {
+              'items': [
+                {
+                  'id': '123',
+                  'projectId': 'proj_1',
+                  'title': 'Test Request',
+                  'description': 'Test description',
+                  'status': 'Requested',
+                  'source': 'SDK',
+                  'voteCount': 5,
+                  'submitterIdentifier': 'user_1',
+                  'createdAt': '2024-01-15T10:00:00Z',
+                },
+              ],
+              'totalCount': 1,
+              'page': 1,
+              'pageSize': 20,
+            },
+            statusCode: 200,
+            requestOptions: RequestOptions(
+              path: 'https://api.example.test/api/public/requests',
+            ),
+          ),
+        );
 
         final response = await client.getRequests();
 
@@ -75,21 +77,27 @@ void main() {
       });
 
       test('throws UnauthorizedException on 401', () async {
-        when(mockDio.get<Map<String, dynamic>>(
-          'https://api.example.test/api/public/requests',
-          options: anyNamed('options'),
-          queryParameters: anyNamed('queryParameters'),
-        )).thenThrow(DioException(
-          type: DioExceptionType.badResponse,
-          response: Response(
-            statusCode: 401,
-            data: {'message': 'Invalid API key'},
-            requestOptions: RequestOptions(
-                path: 'https://api.example.test/api/public/requests'),
+        when(
+          mockDio.get<Map<String, dynamic>>(
+            'https://api.example.test/api/public/requests',
+            options: anyNamed('options'),
+            queryParameters: anyNamed('queryParameters'),
           ),
-          requestOptions: RequestOptions(
-              path: 'https://api.example.test/api/public/requests'),
-        ));
+        ).thenThrow(
+          DioException(
+            type: DioExceptionType.badResponse,
+            response: Response(
+              statusCode: 401,
+              data: {'message': 'Invalid API key'},
+              requestOptions: RequestOptions(
+                path: 'https://api.example.test/api/public/requests',
+              ),
+            ),
+            requestOptions: RequestOptions(
+              path: 'https://api.example.test/api/public/requests',
+            ),
+          ),
+        );
 
         expect(
           () => client.getRequests(),
@@ -100,26 +108,31 @@ void main() {
 
     group('createRequest', () {
       test('creates request and returns FeatureRequest', () async {
-        when(mockDio.post<Map<String, dynamic>>(
-          'https://api.example.test/api/public/requests',
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-        )).thenAnswer((_) async => Response(
-              data: {
-                'id': '456',
-                'projectId': 'proj_1',
-                'title': 'New Feature',
-                'description': 'Feature description',
-                'status': 'Requested',
-                'source': 'SDK',
-                'voteCount': 0,
-                'submitterIdentifier': 'user_2',
-                'createdAt': '2024-01-15T11:00:00Z',
-              },
-              statusCode: 201,
-              requestOptions: RequestOptions(
-                  path: 'https://api.example.test/api/public/requests'),
-            ));
+        when(
+          mockDio.post<Map<String, dynamic>>(
+            'https://api.example.test/api/public/requests',
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            data: {
+              'id': '456',
+              'projectId': 'proj_1',
+              'title': 'New Feature',
+              'description': 'Feature description',
+              'status': 'Requested',
+              'source': 'SDK',
+              'voteCount': 0,
+              'submitterIdentifier': 'user_2',
+              'createdAt': '2024-01-15T11:00:00Z',
+            },
+            statusCode: 201,
+            requestOptions: RequestOptions(
+              path: 'https://api.example.test/api/public/requests',
+            ),
+          ),
+        );
 
         final request = await client.createRequest(
           const CreateRequestDto(
@@ -137,27 +150,32 @@ void main() {
 
     group('updateRequest', () {
       test('updates request and returns FeatureRequest', () async {
-        when(mockDio.put<Map<String, dynamic>>(
-          'https://api.example.test/api/public/requests/123',
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-          queryParameters: anyNamed('queryParameters'),
-        )).thenAnswer((_) async => Response(
-              data: {
-                'id': '123',
-                'projectId': 'proj_1',
-                'title': 'Updated Title',
-                'description': 'Updated description',
-                'status': 'Requested',
-                'source': 'SDK',
-                'voteCount': 5,
-                'submitterIdentifier': 'user_1',
-                'createdAt': '2024-01-15T10:00:00Z',
-              },
-              statusCode: 200,
-              requestOptions: RequestOptions(
-                  path: 'https://api.example.test/api/public/requests/123'),
-            ));
+        when(
+          mockDio.put<Map<String, dynamic>>(
+            'https://api.example.test/api/public/requests/123',
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+            queryParameters: anyNamed('queryParameters'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            data: {
+              'id': '123',
+              'projectId': 'proj_1',
+              'title': 'Updated Title',
+              'description': 'Updated description',
+              'status': 'Requested',
+              'source': 'SDK',
+              'voteCount': 5,
+              'submitterIdentifier': 'user_1',
+              'createdAt': '2024-01-15T10:00:00Z',
+            },
+            statusCode: 200,
+            requestOptions: RequestOptions(
+              path: 'https://api.example.test/api/public/requests/123',
+            ),
+          ),
+        );
 
         final request = await client.updateRequest(
           '123',
@@ -173,22 +191,28 @@ void main() {
       });
 
       test('throws NotFoundException on 404', () async {
-        when(mockDio.put<Map<String, dynamic>>(
-          'https://api.example.test/api/public/requests/invalid',
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-          queryParameters: anyNamed('queryParameters'),
-        )).thenThrow(DioException(
-          type: DioExceptionType.badResponse,
-          response: Response(
-            statusCode: 404,
-            data: {'message': 'Request not found'},
-            requestOptions: RequestOptions(
-                path: 'https://api.example.test/api/public/requests/invalid'),
+        when(
+          mockDio.put<Map<String, dynamic>>(
+            'https://api.example.test/api/public/requests/invalid',
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+            queryParameters: anyNamed('queryParameters'),
           ),
-          requestOptions: RequestOptions(
-              path: 'https://api.example.test/api/public/requests/invalid'),
-        ));
+        ).thenThrow(
+          DioException(
+            type: DioExceptionType.badResponse,
+            response: Response(
+              statusCode: 404,
+              data: {'message': 'Request not found'},
+              requestOptions: RequestOptions(
+                path: 'https://api.example.test/api/public/requests/invalid',
+              ),
+            ),
+            requestOptions: RequestOptions(
+              path: 'https://api.example.test/api/public/requests/invalid',
+            ),
+          ),
+        );
 
         expect(
           () => client.updateRequest(
@@ -203,27 +227,31 @@ void main() {
 
     group('vote', () {
       test('adds vote and returns updated FeatureRequest', () async {
-        when(mockDio.post<Map<String, dynamic>>(
-          'https://api.example.test/api/public/requests/123/vote',
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-        )).thenAnswer((_) async => Response(
-              data: {
-                'id': '123',
-                'projectId': 'proj_1',
-                'title': 'Test Request',
-                'description': 'Test description',
-                'status': 'Requested',
-                'source': 'SDK',
-                'voteCount': 6,
-                'submitterIdentifier': 'user_1',
-                'createdAt': '2024-01-15T10:00:00Z',
-              },
-              statusCode: 200,
-              requestOptions: RequestOptions(
-                  path:
-                      'https://api.example.test/api/public/requests/123/vote'),
-            ));
+        when(
+          mockDio.post<Map<String, dynamic>>(
+            'https://api.example.test/api/public/requests/123/vote',
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            data: {
+              'id': '123',
+              'projectId': 'proj_1',
+              'title': 'Test Request',
+              'description': 'Test description',
+              'status': 'Requested',
+              'source': 'SDK',
+              'voteCount': 6,
+              'submitterIdentifier': 'user_1',
+              'createdAt': '2024-01-15T10:00:00Z',
+            },
+            statusCode: 200,
+            requestOptions: RequestOptions(
+              path: 'https://api.example.test/api/public/requests/123/vote',
+            ),
+          ),
+        );
 
         final request = await client.vote('123', 'user_3');
 
@@ -231,21 +259,27 @@ void main() {
       });
 
       test('throws ConflictException on duplicate vote', () async {
-        when(mockDio.post<Map<String, dynamic>>(
-          'https://api.example.test/api/public/requests/123/vote',
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-        )).thenThrow(DioException(
-          type: DioExceptionType.badResponse,
-          response: Response(
-            statusCode: 409,
-            data: {'message': 'Already voted'},
-            requestOptions: RequestOptions(
-                path: 'https://api.example.test/api/public/requests/123/vote'),
+        when(
+          mockDio.post<Map<String, dynamic>>(
+            'https://api.example.test/api/public/requests/123/vote',
+            data: anyNamed('data'),
+            options: anyNamed('options'),
           ),
-          requestOptions: RequestOptions(
-              path: 'https://api.example.test/api/public/requests/123/vote'),
-        ));
+        ).thenThrow(
+          DioException(
+            type: DioExceptionType.badResponse,
+            response: Response(
+              statusCode: 409,
+              data: {'message': 'Already voted'},
+              requestOptions: RequestOptions(
+                path: 'https://api.example.test/api/public/requests/123/vote',
+              ),
+            ),
+            requestOptions: RequestOptions(
+              path: 'https://api.example.test/api/public/requests/123/vote',
+            ),
+          ),
+        );
 
         expect(
           () => client.vote('123', 'user_1'),
@@ -256,27 +290,31 @@ void main() {
 
     group('removeVote', () {
       test('removes vote and returns updated FeatureRequest', () async {
-        when(mockDio.delete<Map<String, dynamic>>(
-          'https://api.example.test/api/public/requests/123/vote',
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-        )).thenAnswer((_) async => Response(
-              data: {
-                'id': '123',
-                'projectId': 'proj_1',
-                'title': 'Test Request',
-                'description': 'Test description',
-                'status': 'Requested',
-                'source': 'SDK',
-                'voteCount': 4,
-                'submitterIdentifier': 'user_1',
-                'createdAt': '2024-01-15T10:00:00Z',
-              },
-              statusCode: 200,
-              requestOptions: RequestOptions(
-                  path:
-                      'https://api.example.test/api/public/requests/123/vote'),
-            ));
+        when(
+          mockDio.delete<Map<String, dynamic>>(
+            'https://api.example.test/api/public/requests/123/vote',
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            data: {
+              'id': '123',
+              'projectId': 'proj_1',
+              'title': 'Test Request',
+              'description': 'Test description',
+              'status': 'Requested',
+              'source': 'SDK',
+              'voteCount': 4,
+              'submitterIdentifier': 'user_1',
+              'createdAt': '2024-01-15T10:00:00Z',
+            },
+            statusCode: 200,
+            requestOptions: RequestOptions(
+              path: 'https://api.example.test/api/public/requests/123/vote',
+            ),
+          ),
+        );
 
         final request = await client.removeVote('123', 'user_3');
 
@@ -385,12 +423,18 @@ void main() {
         requestOptions: RequestOptions(path: '/test'),
       );
 
-      expect(FeaturamException.fromDioError(error401),
-          isA<UnauthorizedException>());
       expect(
-          FeaturamException.fromDioError(error404), isA<NotFoundException>());
+        FeaturamException.fromDioError(error401),
+        isA<UnauthorizedException>(),
+      );
       expect(
-          FeaturamException.fromDioError(error409), isA<ConflictException>());
+        FeaturamException.fromDioError(error404),
+        isA<NotFoundException>(),
+      );
+      expect(
+        FeaturamException.fromDioError(error409),
+        isA<ConflictException>(),
+      );
     });
   });
 }

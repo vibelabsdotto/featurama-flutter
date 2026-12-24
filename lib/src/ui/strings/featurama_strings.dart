@@ -40,19 +40,15 @@ class FeaturamaStrings {
     this.addComment = 'Add comment',
     this.commentRequired = 'Write a comment before sending.',
     this.commentTooLong = 'Comments must be 2000 characters or fewer.',
-    this.requestTooLong =
-        'Use at most 200 characters for the title and 5000 for the description.',
-    this.commentError =
-        'Could not send your comment. Your draft is kept. Refresh before retrying if the connection was interrupted.',
+    this.requestTooLong = 'Use at most 200 characters for the title and 5000 for the description.',
+    this.commentError = 'Could not send your comment. Your draft is kept. Refresh before retrying if the connection was interrupted.',
     this.commentsError = 'Could not load comments. Please retry.',
     this.noComments = 'No comments yet.',
     this.toggleCommentVote = 'Toggle comment vote',
-    this.pendingDiscussion =
-        'Only the submitter can comment while approval is pending. Voting is available after approval.',
+    this.pendingDiscussion = 'Only the submitter can comment while approval is pending. Voting is available after approval.',
     this.anonymousAuthor = 'App user',
     this.teamAuthor = 'Team',
-    this.authError =
-        'Authentication failed. Check that the project key and API origin belong to the same backend. Current hosting uses https://newapi.featurama.app. Legacy keys need their explicit legacy origin.',
+    this.authError = 'Authentication failed. Check that the project key and API origin belong to the same backend. Current hosting uses https://newapi.featurama.app. Legacy keys need their explicit legacy origin.',
     this.commentSent = 'Comment added.',
   });
 

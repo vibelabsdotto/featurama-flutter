@@ -34,6 +34,5 @@ linter:
     - test_types_in_equals
     - throw_in_finally
     - unawaited_futures
-    - unnecessary_await_in_return
     - unnecessary_statements
     - use_key_in_widget_constructors

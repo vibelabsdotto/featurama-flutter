@@ -9,12 +9,14 @@ class ProjectConfig {
 
   factory ProjectConfig.fromJson(Map<String, dynamic> json) {
     return ProjectConfig(
-      branding:
-          BrandingConfig.fromJson(json['branding'] as Map<String, dynamic>),
+      branding: BrandingConfig.fromJson(
+        json['branding'] as Map<String, dynamic>,
+      ),
       emailCollection: json['emailCollection'] as String? ?? 'none',
       reviewLinks: json['reviewLinks'] is Map<String, dynamic>
           ? ReviewLinksConfig.fromJson(
-              json['reviewLinks'] as Map<String, dynamic>)
+              json['reviewLinks'] as Map<String, dynamic>,
+            )
           : const ReviewLinksConfig(),
     );
   }
@@ -28,9 +30,7 @@ class BrandingConfig {
   const BrandingConfig({required this.showBranding});
 
   factory BrandingConfig.fromJson(Map<String, dynamic> json) {
-    return BrandingConfig(
-      showBranding: json['showBranding'] as bool? ?? true,
-    );
+    return BrandingConfig(showBranding: json['showBranding'] as bool? ?? true);
   }
 
   final bool showBranding;

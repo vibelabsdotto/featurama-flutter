@@ -3,10 +3,7 @@ import 'package:dio/dio.dart';
 /// Base exception class for Featurama SDK errors.
 class FeaturamException implements Exception {
   /// Creates a new [FeaturamException].
-  const FeaturamException({
-    required this.message,
-    this.statusCode,
-  });
+  const FeaturamException({required this.message, this.statusCode});
 
   /// Creates a [FeaturamException] from a [DioException].
   factory FeaturamException.fromDioError(
@@ -19,7 +16,8 @@ class FeaturamException implements Exception {
     if (statusCode == 401) {
       // Do not echo the response body, request headers or an untrusted URL.
       final origin = Uri.tryParse(baseUrl ?? '');
-      final target = origin != null &&
+      final target =
+          origin != null &&
               (origin.scheme == 'https' || origin.scheme == 'http') &&
               origin.host.isNotEmpty &&
               origin.userInfo.isEmpty &&
@@ -29,7 +27,8 @@ class FeaturamException implements Exception {
           ? ' at ${origin.origin}'
           : '';
       return UnauthorizedException(
-        message: 'Authentication failed$target. Check that the project SDK key '
+        message:
+            'Authentication failed$target. Check that the project SDK key '
             'was issued by this backend and has not been revoked. Configure '
             'apiKey and baseUrl as a pair. Current hosting uses '
             'https://newapi.featurama.app; legacy hosting requires an explicit '
@@ -39,7 +38,8 @@ class FeaturamException implements Exception {
     }
     if (statusCode != null && statusCode >= 300 && statusCode < 400) {
       return FeaturamException(
-        message: 'The API returned a redirect. Redirects are not followed. '
+        message:
+            'The API returned a redirect. Redirects are not followed. '
             'Use the direct backend origin and a key issued by that backend.',
         statusCode: statusCode,
       );
@@ -78,10 +78,7 @@ class FeaturamException implements Exception {
       case 409:
         return ConflictException(message: message);
       default:
-        return FeaturamException(
-          message: message,
-          statusCode: statusCode,
-        );
+        return FeaturamException(message: message, statusCode: statusCode);
     }
   }
 
@@ -106,21 +103,20 @@ typedef FeaturamaException = FeaturamException;
 /// Exception thrown when input does not satisfy the API requirements.
 class ValidationException extends FeaturamException {
   const ValidationException({super.message = 'Invalid request'})
-      : super(statusCode: 400);
+    : super(statusCode: 400);
 }
 
 /// Exception thrown for ownership or moderation restrictions.
 class ForbiddenException extends FeaturamException {
   const ForbiddenException({super.message = 'Forbidden'})
-      : super(statusCode: 403);
+    : super(statusCode: 403);
 }
 
 /// Exception thrown when the API key is invalid or missing.
 class UnauthorizedException extends FeaturamException {
   /// Creates a new [UnauthorizedException].
-  const UnauthorizedException({
-    super.message = 'Invalid or missing API key',
-  }) : super(statusCode: 401);
+  const UnauthorizedException({super.message = 'Invalid or missing API key'})
+    : super(statusCode: 401);
 
   @override
   String toString() => 'UnauthorizedException: $message';
@@ -129,9 +125,8 @@ class UnauthorizedException extends FeaturamException {
 /// Exception thrown when the requested resource is not found.
 class NotFoundException extends FeaturamException {
   /// Creates a new [NotFoundException].
-  const NotFoundException({
-    super.message = 'Resource not found',
-  }) : super(statusCode: 404);
+  const NotFoundException({super.message = 'Resource not found'})
+    : super(statusCode: 404);
 
   @override
   String toString() => 'NotFoundException: $message';
@@ -140,9 +135,8 @@ class NotFoundException extends FeaturamException {
 /// Exception thrown when there is a conflict, such as duplicate vote.
 class ConflictException extends FeaturamException {
   /// Creates a new [ConflictException].
-  const ConflictException({
-    super.message = 'Conflict: Resource already exists',
-  }) : super(statusCode: 409);
+  const ConflictException({super.message = 'Conflict: Resource already exists'})
+    : super(statusCode: 409);
 
   @override
   String toString() => 'ConflictException: $message';

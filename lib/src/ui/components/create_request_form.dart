@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../theme/featurama_theme.dart';
 import '../../exceptions/featurama_exception.dart';
@@ -26,7 +26,7 @@ class CreateRequestForm extends StatefulWidget {
   final FeaturamaTheme theme;
   final FeaturamaStrings strings;
   final Future<void> Function(String title, String description, String? email)
-      onSubmit;
+  onSubmit;
   final VoidCallback onCancel;
   final String emailCollection;
   final bool enabled;
@@ -100,9 +100,11 @@ class _CreateRequestFormState extends State<CreateRequestForm> {
       _emailController.clear();
     } catch (error) {
       if (mounted) {
-        setState(() => _error = error is UnauthorizedException
-            ? widget.strings.authError
-            : widget.errorLabel ?? widget.strings.submitError);
+        setState(
+          () => _error = error is UnauthorizedException
+              ? widget.strings.authError
+              : widget.errorLabel ?? widget.strings.submitError,
+        );
       }
     } finally {
       if (mounted) {
@@ -139,12 +141,14 @@ class _CreateRequestFormState extends State<CreateRequestForm> {
           keyboardType: email
               ? TextInputType.emailAddress
               : maxLines > 1
-                  ? TextInputType.multiline
-                  : TextInputType.text,
-          textInputAction:
-              maxLines > 1 ? TextInputAction.newline : TextInputAction.next,
-          textCapitalization:
-              email ? TextCapitalization.none : TextCapitalization.sentences,
+              ? TextInputType.multiline
+              : TextInputType.text,
+          textInputAction: maxLines > 1
+              ? TextInputAction.newline
+              : TextInputAction.next,
+          textCapitalization: email
+              ? TextCapitalization.none
+              : TextCapitalization.sentences,
           autocorrect: !email,
         ),
       ),
@@ -238,8 +242,9 @@ class _CreateRequestFormState extends State<CreateRequestForm> {
                     color: t.accent,
                     disabledColor: t.accent.withAlpha(128),
                     borderRadius: BorderRadius.circular(8),
-                    onPressed:
-                        widget.enabled && !_isSubmitting ? _handleSubmit : null,
+                    onPressed: widget.enabled && !_isSubmitting
+                        ? _handleSubmit
+                        : null,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

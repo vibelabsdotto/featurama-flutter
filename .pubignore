@@ -9,8 +9,8 @@ pubspec.lock
 .agents/
 skills-lock.json
 
-# The runnable test app and local evidence are not package contents.
-test-app/
+# Local builds and evidence are not package contents.
+example/build/
 *.log
 .env
 .env.*

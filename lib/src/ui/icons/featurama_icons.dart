@@ -23,9 +23,15 @@ class _ClosePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     final m = size.width * 0.2;
     canvas.drawLine(
-        Offset(m, m), Offset(size.width - m, size.height - m), paint);
+      Offset(m, m),
+      Offset(size.width - m, size.height - m),
+      paint,
+    );
     canvas.drawLine(
-        Offset(size.width - m, m), Offset(m, size.height - m), paint);
+      Offset(size.width - m, m),
+      Offset(m, size.height - m),
+      paint,
+    );
   }
 
   @override
@@ -71,7 +77,9 @@ class ChevronUpIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-        size: Size(size, size), painter: _ChevronUpPainter(color));
+      size: Size(size, size),
+      painter: _ChevronUpPainter(color),
+    );
   }
 }
 
@@ -114,10 +122,10 @@ const _kMiddleRect =
 /// Minimal SVG path data parser supporting M, C, L, Z commands.
 Path _parseSvgPath(String d) {
   final path = Path();
-  final tokens = RegExp(r'[MCLZ]|-?[\d.]+(?:e[+-]?\d+)?', caseSensitive: false)
-      .allMatches(d)
-      .map((m) => m.group(0)!)
-      .toList();
+  final tokens = RegExp(
+    r'[MCLZ]|-?[\d.]+(?:e[+-]?\d+)?',
+    caseSensitive: false,
+  ).allMatches(d).map((m) => m.group(0)!).toList();
   var i = 0;
   double n() => double.parse(tokens[i++]);
   while (i < tokens.length) {
@@ -143,7 +151,9 @@ class FeaturamaLogoIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-        size: Size(size, size), painter: _FeaturamaLogoPainter(color));
+      size: Size(size, size),
+      painter: _FeaturamaLogoPainter(color),
+    );
   }
 }
 
@@ -169,7 +179,9 @@ class _FeaturamaLogoPainter extends CustomPainter {
     canvas.drawPath(_paths[1], Paint()..color = color); // Middle rect
     canvas.drawPath(_paths[2], Paint()..color = color); // Front rect
     canvas.drawPath(
-        _paths[3], Paint()..color = const Color(0xFFFDFEFB)); // Checkmark
+      _paths[3],
+      Paint()..color = const Color(0xFFFDFEFB),
+    ); // Checkmark
 
     canvas.restore();
   }

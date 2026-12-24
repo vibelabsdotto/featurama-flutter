@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../exceptions/featurama_exception.dart';
 import '../../featurama_client.dart';
@@ -95,7 +95,8 @@ class _RequestDetailState extends State<RequestDetail> {
     } catch (error) {
       if (mounted && version == _loadVersion) {
         setState(
-            () => _loadError = _message(error, widget.strings.commentsError));
+          () => _loadError = _message(error, widget.strings.commentsError),
+        );
       }
     } finally {
       if (mounted && version == _loadVersion) {
@@ -134,9 +135,11 @@ class _RequestDetailState extends State<RequestDetail> {
     if (!mounted || _busy || _loading || !_canComment) return;
     final content = _comment.text.trim();
     if (content.isEmpty || content.length > 2000) {
-      setState(() => _actionError = content.isEmpty
-          ? widget.strings.commentRequired
-          : widget.strings.commentTooLong);
+      setState(
+        () => _actionError = content.isEmpty
+            ? widget.strings.commentRequired
+            : widget.strings.commentTooLong,
+      );
       return;
     }
     // Invalidate any pre-mutation read before accepting a new local record.
@@ -159,7 +162,7 @@ class _RequestDetailState extends State<RequestDetail> {
       setState(() {
         _comments = {
           ...{for (final c in _comments) c.id: c},
-          created.id: created
+          created.id: created,
         }.values.toList();
         _visibleCount = _comments.length;
         _comment.clear();
@@ -168,7 +171,8 @@ class _RequestDetailState extends State<RequestDetail> {
     } catch (error) {
       if (mounted) {
         setState(
-            () => _actionError = _message(error, widget.strings.commentError));
+          () => _actionError = _message(error, widget.strings.commentError),
+        );
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -204,13 +208,16 @@ class _RequestDetailState extends State<RequestDetail> {
       if (updated.id != comment.id || updated.featureRequestId != _request.id) {
         throw StateError('Unexpected comment vote response');
       }
-      setState(() => _comments = [
-            for (final c in _comments) c.id == updated.id ? updated : c,
-          ]);
+      setState(
+        () => _comments = [
+          for (final c in _comments) c.id == updated.id ? updated : c,
+        ],
+      );
     } catch (error) {
       if (mounted) {
         setState(
-            () => _actionError = _message(error, widget.strings.voteError));
+          () => _actionError = _message(error, widget.strings.voteError),
+        );
       }
     } finally {
       if (mounted) setState(() => _voting = null);
@@ -221,14 +228,16 @@ class _RequestDetailState extends State<RequestDetail> {
       Semantics(
         header: heading,
         liveRegion: live,
-        child: Text(text,
-            style: TextStyle(
-              color: widget.theme.text,
-              fontSize: heading ? 20 : 15,
-              fontWeight: heading ? FontWeight.w600 : FontWeight.normal,
-              height: 1.4,
-              decoration: TextDecoration.none,
-            )),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: widget.theme.text,
+            fontSize: heading ? 20 : 15,
+            fontWeight: heading ? FontWeight.w600 : FontWeight.normal,
+            height: 1.4,
+            decoration: TextDecoration.none,
+          ),
+        ),
       );
 
   @override
@@ -240,172 +249,201 @@ class _RequestDetailState extends State<RequestDetail> {
       child: Container(
         color: t.background,
         child: SafeArea(
-          child: Column(children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: CupertinoButton(
-                onPressed: _busy ? null : widget.onBack,
-                child: Text(s.back, style: TextStyle(color: t.accent)),
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: CupertinoButton(
+                  onPressed: _busy ? null : widget.onBack,
+                  child: Text(s.back, style: TextStyle(color: t.accent)),
+                ),
               ),
-            ),
-            Expanded(
+              Expanded(
                 child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              children: [
-                _text(_request.title, heading: true),
-                const SizedBox(height: 8),
-                _text(_request.description),
-                const SizedBox(height: 8),
-                _text(!_request.isApproved
-                    ? s.badgePending
-                    : switch (_request.status) {
-                        FeatureRequestStatus.requested => s.filterNew,
-                        FeatureRequestStatus.roadmap => s.badgePlanned,
-                        FeatureRequestStatus.inProgress => s.filterInProgress,
-                        FeatureRequestStatus.done => s.filterDone,
-                        FeatureRequestStatus.declined => _request.status.value,
-                      }),
-                if (!_request.isApproved) ...[
-                  const SizedBox(height: 8),
-                  _text(s.pendingDiscussion),
-                ],
-                if (_owner && !_editing)
-                  Align(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  children: [
+                    _text(_request.title, heading: true),
+                    const SizedBox(height: 8),
+                    _text(_request.description),
+                    const SizedBox(height: 8),
+                    _text(
+                      !_request.isApproved
+                          ? s.badgePending
+                          : switch (_request.status) {
+                              FeatureRequestStatus.requested => s.filterNew,
+                              FeatureRequestStatus.roadmap => s.badgePlanned,
+                              FeatureRequestStatus.inProgress =>
+                                s.filterInProgress,
+                              FeatureRequestStatus.done => s.filterDone,
+                              FeatureRequestStatus.declined =>
+                                _request.status.value,
+                            },
+                    ),
+                    if (!_request.isApproved) ...[
+                      const SizedBox(height: 8),
+                      _text(s.pendingDiscussion),
+                    ],
+                    if (_owner && !_editing)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: CupertinoButton(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() => _editing = true),
+                          child: Text(
+                            s.editRequest,
+                            style: TextStyle(color: t.accent),
+                          ),
+                        ),
+                      ),
+                    if (_editing)
+                      CreateRequestForm(
+                        theme: t,
+                        strings: s,
+                        initialTitle: _request.title,
+                        initialDescription: _request.description,
+                        submitLabel: s.saveChanges,
+                        errorLabel: s.editError,
+                        onBusyChanged: (value) {
+                          if (mounted) setState(() => _saving = value);
+                        },
+                        onSubmit: _save,
+                        onCancel: () => setState(() => _editing = false),
+                      ),
+                    const SizedBox(height: 16),
+                    _text(s.comments, heading: true),
+                    Align(
                       alignment: Alignment.centerLeft,
                       child: CupertinoButton(
                         padding: const EdgeInsets.symmetric(vertical: 8),
-                        onPressed: _busy
-                            ? null
-                            : () => setState(() => _editing = true),
-                        child: Text(s.editRequest,
-                            style: TextStyle(color: t.accent)),
-                      )),
-                if (_editing)
-                  CreateRequestForm(
-                    theme: t,
-                    strings: s,
-                    initialTitle: _request.title,
-                    initialDescription: _request.description,
-                    submitLabel: s.saveChanges,
-                    errorLabel: s.editError,
-                    onBusyChanged: (value) {
-                      if (mounted) setState(() => _saving = value);
-                    },
-                    onSubmit: _save,
-                    onCancel: () => setState(() => _editing = false),
-                  ),
-                const SizedBox(height: 16),
-                _text(s.comments, heading: true),
-                Align(
-                    alignment: Alignment.centerLeft,
-                    child: CupertinoButton(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      onPressed: _busy || _loading ? null : _loadComments,
-                      child: Text(s.refresh, style: TextStyle(color: t.accent)),
-                    )),
-                if (_loading)
-                  Semantics(
-                      label: s.loading,
-                      liveRegion: true,
-                      child: const CupertinoActivityIndicator()),
-                if (_loadError != null) ...[
-                  _text(_loadError!, live: true),
-                  CupertinoButton(
-                    onPressed: _busy || _loading ? null : _loadComments,
-                    child: Text(s.retry, style: TextStyle(color: t.accent)),
-                  ),
-                ],
-                if (!_loading && _loadError == null && _comments.isEmpty)
-                  _text(s.noComments),
-                for (final c in _comments.take(_visibleCount))
-                  Container(
-                    key: ValueKey(c.id),
-                    margin: const EdgeInsets.only(top: 12),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: t.card,
-                      border: Border.all(color: t.border),
-                      borderRadius: BorderRadius.circular(12),
+                        onPressed: _busy || _loading ? null : _loadComments,
+                        child: Text(
+                          s.refresh,
+                          style: TextStyle(color: t.accent),
+                        ),
+                      ),
                     ),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _text(c.authorName?.isNotEmpty == true
-                              ? c.authorName!
-                              : c.authorRole == 'developer'
+                    if (_loading)
+                      Semantics(
+                        label: s.loading,
+                        liveRegion: true,
+                        child: const CupertinoActivityIndicator(),
+                      ),
+                    if (_loadError != null) ...[
+                      _text(_loadError!, live: true),
+                      CupertinoButton(
+                        onPressed: _busy || _loading ? null : _loadComments,
+                        child: Text(s.retry, style: TextStyle(color: t.accent)),
+                      ),
+                    ],
+                    if (!_loading && _loadError == null && _comments.isEmpty)
+                      _text(s.noComments),
+                    for (final c in _comments.take(_visibleCount))
+                      Container(
+                        key: ValueKey(c.id),
+                        margin: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: t.card,
+                          border: Border.all(color: t.border),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _text(
+                              c.authorName?.isNotEmpty == true
+                                  ? c.authorName!
+                                  : c.authorRole == 'developer'
                                   ? s.teamAuthor
-                                  : s.anonymousAuthor),
-                          const SizedBox(height: 6),
-                          _text(c.content),
-                          Semantics(
-                            container: true,
-                            label: '${s.toggleCommentVote}: ${c.content}',
-                            value: '${c.voteCount}',
-                            button: true,
-                            enabled: !_busy && !_loading && _request.isApproved,
-                            excludeSemantics: true,
-                            onTap: !_busy && !_loading && _request.isApproved
-                                ? () => _toggleVote(c)
-                                : null,
-                            child: CupertinoButton(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              onPressed:
-                                  !_busy && !_loading && _request.isApproved
-                                      ? () => _toggleVote(c)
-                                      : null,
-                              child: Text(
+                                  : s.anonymousAuthor,
+                            ),
+                            const SizedBox(height: 6),
+                            _text(c.content),
+                            Semantics(
+                              container: true,
+                              label: '${s.toggleCommentVote}: ${c.content}',
+                              value: '${c.voteCount}',
+                              button: true,
+                              enabled:
+                                  !_busy && !_loading && _request.isApproved,
+                              excludeSemantics: true,
+                              onTap: !_busy && !_loading && _request.isApproved
+                                  ? () => _toggleVote(c)
+                                  : null,
+                              child: CupertinoButton(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                onPressed:
+                                    !_busy && !_loading && _request.isApproved
+                                    ? () => _toggleVote(c)
+                                    : null,
+                                child: Text(
                                   '${s.toggleCommentVote} (${c.voteCount})',
                                   style: TextStyle(
-                                    color: !_busy &&
+                                    color:
+                                        !_busy &&
                                             !_loading &&
                                             _request.isApproved
                                         ? t.accent
                                         : t.textSecondary,
-                                  )),
+                                  ),
+                                ),
+                              ),
                             ),
+                          ],
+                        ),
+                      ),
+                    if (_visibleCount < _comments.length)
+                      CupertinoButton(
+                        onPressed: () => setState(() => _visibleCount += 20),
+                        child: Text(
+                          s.loadMore,
+                          style: TextStyle(color: t.accent),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    if (_canComment && !_editing) ...[
+                      Semantics(
+                        label: s.commentPlaceholder,
+                        child: CupertinoTextField(
+                          controller: _comment,
+                          placeholder: s.commentPlaceholder,
+                          maxLines: 3,
+                          enabled: !_busy,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                          style: TextStyle(color: t.text),
+                          placeholderStyle: TextStyle(color: t.textSecondary),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: t.secondary,
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                        ]),
-                  ),
-                if (_visibleCount < _comments.length)
-                  CupertinoButton(
-                    onPressed: () => setState(() => _visibleCount += 20),
-                    child: Text(s.loadMore, style: TextStyle(color: t.accent)),
-                  ),
-                const SizedBox(height: 16),
-                if (_canComment && !_editing) ...[
-                  Semantics(
-                    label: s.commentPlaceholder,
-                    child: CupertinoTextField(
-                      controller: _comment,
-                      placeholder: s.commentPlaceholder,
-                      maxLines: 3,
-                      enabled: !_busy,
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: TextInputAction.newline,
-                      style: TextStyle(color: t.text),
-                      placeholderStyle: TextStyle(color: t.textSecondary),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                          color: t.secondary,
-                          borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
-                  CupertinoButton(
-                    onPressed: _busy || _loading ? null : _sendComment,
-                    child: Text(_sending ? s.loading : s.addComment,
-                        style: TextStyle(color: t.accent)),
-                  ),
-                ],
-                if (_actionError != null) _text(_actionError!, live: true),
-                if (_notice != null) _text(_notice!, live: true),
-              ],
-            )),
-            if (widget.showBranding)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Center(child: Branding(theme: t)),
+                        ),
+                      ),
+                      CupertinoButton(
+                        onPressed: _busy || _loading ? null : _sendComment,
+                        child: Text(
+                          _sending ? s.loading : s.addComment,
+                          style: TextStyle(color: t.accent),
+                        ),
+                      ),
+                    ],
+                    if (_actionError != null) _text(_actionError!, live: true),
+                    if (_notice != null) _text(_notice!, live: true),
+                  ],
+                ),
               ),
-          ]),
+              if (widget.showBranding)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Center(child: Branding(theme: t)),
+                ),
+            ],
+          ),
         ),
       ),
     );

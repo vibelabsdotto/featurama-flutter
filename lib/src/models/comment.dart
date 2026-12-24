@@ -12,15 +12,15 @@ class Comment {
   });
 
   factory Comment.fromJson(Map<String, dynamic> json) => Comment(
-        id: json['id'] as String,
-        featureRequestId: json['featureRequestId'] as String,
-        content: json['content'] as String,
-        authorIdentifier: json['authorIdentifier'] as String? ?? '',
-        authorName: json['authorName'] as String?,
-        authorRole: json['authorRole'] as String? ?? 'user',
-        voteCount: json['voteCount'] as int? ?? 0,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-      );
+    id: json['id'] as String,
+    featureRequestId: json['featureRequestId'] as String,
+    content: json['content'] as String,
+    authorIdentifier: json['authorIdentifier'] as String? ?? '',
+    authorName: json['authorName'] as String?,
+    authorRole: json['authorRole'] as String? ?? 'user',
+    voteCount: json['voteCount'] as int? ?? 0,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
 
   final String id;
   final String featureRequestId;
@@ -34,13 +34,13 @@ class Comment {
   final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'featureRequestId': featureRequestId,
-        'content': content,
-        'authorIdentifier': authorIdentifier,
-        'authorName': authorName,
-        'authorRole': authorRole,
-        'voteCount': voteCount,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'featureRequestId': featureRequestId,
+    'content': content,
+    'authorIdentifier': authorIdentifier,
+    'authorName': authorName,
+    'authorRole': authorRole,
+    'voteCount': voteCount,
+    'createdAt': createdAt.toIso8601String(),
+  };
 }

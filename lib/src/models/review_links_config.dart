@@ -4,8 +4,9 @@ class ReviewLinksConfig {
 
   factory ReviewLinksConfig.fromJson(Map<String, dynamic> json) {
     return ReviewLinksConfig(
-      appStoreUrl:
-          json['appStoreUrl'] is String ? json['appStoreUrl'] as String : null,
+      appStoreUrl: json['appStoreUrl'] is String
+          ? json['appStoreUrl'] as String
+          : null,
       playStoreUrl: json['playStoreUrl'] is String
           ? json['playStoreUrl'] as String
           : null,

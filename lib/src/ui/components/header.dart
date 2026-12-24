@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../theme/featurama_theme.dart';
 import '../icons/featurama_icons.dart';

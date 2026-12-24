@@ -1,5 +1,7 @@
 import 'dart:math';
-import 'package:flutter/cupertino.dart';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+
 import 'featurama_theme.dart';
 
 List<double> _colorToHsl(Color color) {
@@ -21,7 +23,11 @@ Color _hslToColor(double h, double s, double l) {
   }
 
   return Color.fromARGB(
-      255, (f(0) * 255).round(), (f(8) * 255).round(), (f(4) * 255).round());
+    255,
+    (f(0) * 255).round(),
+    (f(8) * 255).round(),
+    (f(4) * 255).round(),
+  );
 }
 
 double _relativeLuminance(Color c) => c.computeLuminance();
@@ -32,8 +38,9 @@ FeaturamaTheme createTheme(Color accentColor, Brightness brightness) {
   final s = hsl[1];
   final isDark = brightness == Brightness.dark;
 
-  final accentLight =
-      isDark ? _hslToColor(h, min(s, 30), 20) : _hslToColor(h, min(s, 40), 92);
+  final accentLight = isDark
+      ? _hslToColor(h, min(s, 30), 20)
+      : _hslToColor(h, min(s, 40), 92);
 
   final accentForeground = _relativeLuminance(accentColor) > 0.4
       ? const Color(0xFF000000)

@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../featurama_client.dart';
 import '../exceptions/featurama_exception.dart';
@@ -210,9 +210,11 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
       });
     } catch (error) {
       if (mounted && version == _loadVersion) {
-        setState(() => _error = error is UnauthorizedException
-            ? widget.strings.authError
-            : widget.strings.error);
+        setState(
+          () => _error = error is UnauthorizedException
+              ? widget.strings.authError
+              : widget.strings.error,
+        );
       }
     } finally {
       if (mounted && version == _loadVersion) {
@@ -354,10 +356,11 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
                             settingsMessage: _isConfigLoading
                                 ? widget.strings.loading
                                 : _config == null
-                                    ? widget.strings.configError
-                                    : null,
-                            onRetrySettings:
-                                _isConfigLoading ? null : _loadConfig,
+                                ? widget.strings.configError
+                                : null,
+                            onRetrySettings: _isConfigLoading
+                                ? null
+                                : _loadConfig,
                             onBusyChanged: (busy) {
                               if (mounted && session == _sessionVersion) {
                                 setState(() => _isSubmitting = busy);

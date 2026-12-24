@@ -1,6 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:dio_compatibility_layer/dio_compatibility_layer.dart';
-import 'package:http/http.dart' as http;
 
 import 'exceptions/featurama_exception.dart';
 import 'models/create_request_dto.dart';
@@ -51,16 +49,16 @@ class FeaturamaClient {
   ///
   /// An optional [dio] remains caller-owned and is never reconfigured. Its
   /// adapters and interceptors must honor `followRedirects: false`, must not
-  /// retarget requests and must not log the `X-Api-Key` header. Dio's default
-  /// web adapter cannot block redirects; use a Fetch-backed adapter instead.
+  /// retarget requests and must not log the `X-Api-Key` header. In browsers
+  /// redirects are handled by the browser itself.
   FeaturamaClient({
     required String apiKey,
     String baseUrl = defaultBaseUrl,
     Dio? dio,
-  })  : _apiKey = validateApiKey(apiKey),
-        _baseUrl = validateBaseUrl(baseUrl),
-        _dio = dio ?? _createDio(),
-        _ownsDio = dio == null;
+  }) : _apiKey = validateApiKey(apiKey),
+       _baseUrl = validateBaseUrl(baseUrl),
+       _dio = dio ?? _createDio(),
+       _ownsDio = dio == null;
 
   /// Validates a project key without changing it or including it in errors.
   static String validateApiKey(String apiKey) {
@@ -107,18 +105,12 @@ class FeaturamaClient {
     return uri.origin;
   }
 
-  static Dio _createDio() {
-    final dio = Dio(BaseOptions(
+  static Dio _createDio() => Dio(
+    BaseOptions(
       connectTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
-    ));
-    // XMLHttpRequest ignores followRedirects. http >=1.3 uses Fetch with
-    // redirect: 'error', so the browser never forwards the key on redirects.
-    if (const bool.fromEnvironment('dart.library.js_interop')) {
-      dio.httpClientAdapter = ConversionLayerAdapter(http.Client());
-    }
-    return dio;
-  }
+    ),
+  );
 
   final Dio _dio;
   final bool _ownsDio;
@@ -133,14 +125,13 @@ class FeaturamaClient {
   }
 
   Options get _options => Options(
-        headers: {'X-Api-Key': _apiKey, 'Content-Type': 'application/json'},
-        responseType: ResponseType.json,
-        // Keep SDK status handling reliable even with custom Dio defaults.
-        validateStatus: (status) =>
-            status != null && status >= 200 && status < 300,
-        followRedirects: false,
-        maxRedirects: 0,
-      );
+    headers: {'X-Api-Key': _apiKey, 'Content-Type': 'application/json'},
+    responseType: ResponseType.json,
+    // Keep SDK status handling reliable even with custom Dio defaults.
+    validateStatus: (status) => status != null && status >= 200 && status < 300,
+    followRedirects: false,
+    maxRedirects: 0,
+  );
 
   /// Retrieves a paginated list of feature requests.
   ///
@@ -161,9 +152,8 @@ class FeaturamaClient {
         queryParameters: {
           'page': page,
           'pageSize': pageSize,
-          if (filter != null) 'filter': filter,
-          if (submitterIdentifier != null)
-            'submitterIdentifier': submitterIdentifier,
+          'filter': ?filter,
+          'submitterIdentifier': ?submitterIdentifier,
         },
       );
 
@@ -220,9 +210,7 @@ class FeaturamaClient {
         _url('/api/public/requests/${Uri.encodeComponent(id)}'),
         options: _options,
         data: dto.toJson(),
-        queryParameters: {
-          'submitterIdentifier': submitterIdentifier,
-        },
+        queryParameters: {'submitterIdentifier': submitterIdentifier},
       );
 
       return FeatureRequest.fromJson(response.data!);
@@ -246,9 +234,7 @@ class FeaturamaClient {
       final response = await _dio.post<Map<String, dynamic>>(
         _url('/api/public/requests/${Uri.encodeComponent(requestId)}/vote'),
         options: _options,
-        data: {
-          'voterIdentifier': voterIdentifier,
-        },
+        data: {'voterIdentifier': voterIdentifier},
       );
 
       return FeatureRequest.fromJson(response.data!);
@@ -276,9 +262,7 @@ class FeaturamaClient {
       final response = await _dio.delete<Map<String, dynamic>>(
         _url('/api/public/requests/${Uri.encodeComponent(requestId)}/vote'),
         options: _options,
-        data: {
-          'voterIdentifier': voterIdentifier,
-        },
+        data: {'voterIdentifier': voterIdentifier},
       );
 
       return FeatureRequest.fromJson(response.data!);
@@ -292,7 +276,9 @@ class FeaturamaClient {
   /// If the user has not voted, adds a vote. If already voted (409 Conflict),
   /// removes the vote instead.
   Future<FeatureRequest> toggleVote(
-      String requestId, String voterIdentifier) async {
+    String requestId,
+    String voterIdentifier,
+  ) async {
     try {
       return await vote(requestId, voterIdentifier);
     } on ConflictException {
@@ -347,7 +333,7 @@ class FeaturamaClient {
         data: {
           'content': content,
           'authorIdentifier': authorIdentifier,
-          if (authorName != null) 'authorName': authorName,
+          'authorName': ?authorName,
         },
       );
       return Comment.fromJson(response.data!);
@@ -365,7 +351,8 @@ class FeaturamaClient {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         _url(
-            '/api/public/requests/${Uri.encodeComponent(requestId)}/comments/${Uri.encodeComponent(commentId)}/vote'),
+          '/api/public/requests/${Uri.encodeComponent(requestId)}/comments/${Uri.encodeComponent(commentId)}/vote',
+        ),
         options: _options,
         data: {'voterIdentifier': voterIdentifier},
       );
@@ -384,7 +371,8 @@ class FeaturamaClient {
     try {
       final response = await _dio.delete<Map<String, dynamic>>(
         _url(
-            '/api/public/requests/${Uri.encodeComponent(requestId)}/comments/${Uri.encodeComponent(commentId)}/vote'),
+          '/api/public/requests/${Uri.encodeComponent(requestId)}/comments/${Uri.encodeComponent(commentId)}/vote',
+        ),
         options: _options,
         data: {'voterIdentifier': voterIdentifier},
       );

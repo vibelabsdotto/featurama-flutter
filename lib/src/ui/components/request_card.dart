@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../models/feature_request.dart';
 import '../theme/featurama_theme.dart';
@@ -48,8 +48,8 @@ class RequestCard extends StatelessWidget {
     final voteColor = request.hasVoted ? theme.accentForeground : theme.accent;
     final voteLabel = request.isApproved
         ? request.hasVoted
-            ? strings.removeVote
-            : strings.vote
+              ? strings.removeVote
+              : strings.vote
         : strings.badgePending;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),

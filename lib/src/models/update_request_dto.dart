@@ -1,10 +1,7 @@
 /// Data transfer object for updating an existing feature request.
 class UpdateRequestDto {
   /// Creates a new [UpdateRequestDto].
-  const UpdateRequestDto({
-    required this.title,
-    required this.description,
-  });
+  const UpdateRequestDto({required this.title, required this.description});
 
   /// New title for the feature request.
   final String title;
@@ -14,10 +11,7 @@ class UpdateRequestDto {
 
   /// Converts this [UpdateRequestDto] to a JSON map.
   Map<String, dynamic> toJson() {
-    return {
-      'title': title,
-      'description': description,
-    };
+    return {'title': title, 'description': description};
   }
 
   @override
