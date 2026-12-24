@@ -153,4 +153,54 @@ void main() {
     expect(find.text('Comments'), findsOneWidget);
     expect(find.text('Description'), findsOneWidget);
   });
+
+  testWidgets('shows the review card above an empty list but not on errors', (
+    tester,
+  ) async {
+    backend.routes['GET /api/public/config'] = (_) => (
+      200,
+      {
+        'branding': {'showBranding': true},
+        'reviewLinks': {
+          'playStoreUrl': 'https://play.google.com/store/apps/details?id=x',
+        },
+      },
+    );
+    var done = <Map<String, dynamic>>[];
+    var boardStatus = 500;
+    backend.routes['GET /api/public/requests'] = (request) =>
+        request.options.queryParameters['filter'] == 'done'
+        ? (200, pageJson(done))
+        : (boardStatus, pageJson([]));
+    var reported = 0;
+    Future<void> visit() async {
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: FeaturamaScreen(
+            key: UniqueKey(),
+            client: backend.client(),
+            submitterIdentifier: 'me',
+            onRequestShipped: (_) => reported++,
+          ),
+        ),
+      );
+      await settle(tester);
+    }
+
+    await visit();
+    done = [requestJson('a', status: 'Done', submitter: 'me')];
+    await visit();
+    expect(find.text('Rate the app'), findsNothing);
+    expect(reported, 0);
+
+    // The failed visit did not use up the card.
+    boardStatus = 200;
+    await visit();
+    expect(find.text('Rate the app'), findsOneWidget);
+    expect(find.text(const FeaturamaStrings().empty), findsOneWidget);
+    expect(reported, 1);
+
+    await visit();
+    expect(find.text('Rate the app'), findsNothing);
+  });
 }

@@ -32,14 +32,20 @@ void main() {
     List<Map<String, dynamic>> items, {
     int day = 0,
     bool canNotify = true,
-  }) {
+    bool visible = true,
+  }) async {
     backend.routes['GET /api/public/requests'] = (_) => (200, pageJson(items));
-    return findShippedRequest(
+    final now = start.add(Duration(days: day));
+    final shipped = await findShippedRequest(
       client,
       'me',
       canNotify: canNotify,
-      now: start.add(Duration(days: day)),
+      now: now,
     );
+    if (shipped != null && visible) {
+      await markShippedShown(shipped.request.id, now: now);
+    }
+    return shipped;
   }
 
   test('first visit is only a baseline', () async {
@@ -68,6 +74,14 @@ void main() {
     // "b" was seen while the limit was active and never comes back.
     expect((await visit([a, b, c], day: 90))!.request.id, 'c');
     expect(await visit([a, b, c], day: 200), isNull);
+  });
+
+  test('offers a card again that nobody saw', () async {
+    await visit([]);
+    final a = done('a', own: true);
+    expect((await visit([a], visible: false))!.request.id, 'a');
+    expect((await visit([a], day: 1))!.request.id, 'a');
+    expect(await visit([a], day: 200), isNull);
   });
 
   test('does not use up the limit without a link or callback', () async {

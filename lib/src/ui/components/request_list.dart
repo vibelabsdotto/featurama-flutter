@@ -34,11 +34,15 @@ class RequestList extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final Future<void> Function()? onLoadMore;
   final ValueChanged<FeatureRequest>? onOpen;
+
+  /// Shown above the requests and above the empty state, but not while the list
+  /// is still loading or failed.
   final Widget? header;
 
   @override
   Widget build(BuildContext context) {
     final items = data?.items ?? <FeatureRequest>[];
+    final isEmpty = items.isEmpty && !isLoading && error == null;
     return Expanded(
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -56,7 +60,8 @@ class RequestList extends StatelessWidget {
               ),
             ),
           ),
-          if (header != null) SliverToBoxAdapter(child: header),
+          if (header != null && (items.isNotEmpty || isEmpty))
+            SliverToBoxAdapter(child: header),
           if (error != null)
             SliverToBoxAdapter(
               child: Padding(
@@ -99,7 +104,7 @@ class RequestList extends StatelessWidget {
                 ),
               ),
             ),
-          if (items.isEmpty && !isLoading && error == null)
+          if (isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: Padding(

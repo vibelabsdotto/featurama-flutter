@@ -116,6 +116,7 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
   int _unreadCount = 0;
   bool _shippedChecked = false;
   ShippedRequest? _shipped;
+  bool _shippedReported = false;
   int _sessionVersion = 0;
   int _loadVersion = 0;
   int _configVersion = 0;
@@ -158,6 +159,7 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
       _unreadCount = 0;
       _shippedChecked = false;
       _shipped = null;
+      _shippedReported = false;
       _isLoading = true;
       _isLoadingMore = false;
       _votingIds.clear();
@@ -203,7 +205,7 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
 
   /// Runs once per visit, after the identity and the config are known.
   Future<void> _checkShipped() async {
-    if (_shippedChecked || _isConfigLoading || _voterId == null) return;
+    if (_shippedChecked || _config == null || _voterId == null) return;
     _shippedChecked = true;
     final session = _sessionVersion;
     try {
@@ -213,11 +215,23 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
         canNotify: _storeUrl != null || widget.onRequestShipped != null,
       );
       if (shipped == null || !mounted || session != _sessionVersion) return;
-      setState(() => _shipped = shipped);
-      widget.onRequestShipped?.call(shipped.request);
+      if (_storeUrl == null) {
+        // Without a card, the callback is all there is.
+        _reportShipped(shipped);
+      } else {
+        setState(() => _shipped = shipped);
+      }
     } catch (_) {
       // The review card must never affect the board.
     }
+  }
+
+  /// Uses up the 90 days, so it must only run once the user got something.
+  void _reportShipped(ShippedRequest shipped) {
+    if (_shippedReported) return;
+    _shippedReported = true;
+    markShippedShown(shipped.request.id).ignore();
+    widget.onRequestShipped?.call(shipped.request);
   }
 
   Future<void> _openInitialRequest() async {
@@ -569,6 +583,7 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
                                       () => _selected = _shipped!.request,
                                     ),
                               onDismiss: () => setState(() => _shipped = null),
+                              onShown: () => _reportShipped(_shipped!),
                             ),
                       data: _data,
                       isLoading: _isLoading,

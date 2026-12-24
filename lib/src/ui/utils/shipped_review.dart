@@ -55,8 +55,9 @@ _inFlight;
 /// Compares the Done list with the previous board visit and returns at most
 /// one request this device submitted or voted for.
 ///
-/// The first visit only records a baseline. With [canNotify] false nothing is
-/// marked as shown, so the 90-day limit is not used up.
+/// The first visit only records a baseline. The result is offered again on the
+/// next visit until [markShippedShown] is called, so a card nobody saw does not
+/// use up the 90-day limit.
 Future<ShippedRequest?> findShippedRequest(
   FeaturamaClient client,
   String viewer, {
@@ -109,13 +110,24 @@ Future<ShippedRequest?> _check(
       : null;
 
   await _writeState(
-    known: _merge(previous.known, doneIds),
-    shown: shipped == null
-        ? previous.shown
-        : _merge(previous.shown, [shipped.request.id]),
-    lastShownAt: shipped == null ? lastShownAt : now.millisecondsSinceEpoch,
+    known: _merge(previous.known, [
+      for (final id in doneIds)
+        if (id != shipped?.request.id) id,
+    ]),
+    shown: previous.shown,
+    lastShownAt: lastShownAt,
   );
   return shipped;
+}
+
+/// Records that the user saw the card for [requestId]. Starts the 90 days.
+Future<void> markShippedShown(String requestId, {DateTime? now}) async {
+  final previous = await _readState();
+  await _writeState(
+    known: _merge(previous?.known ?? [], [requestId]),
+    shown: _merge(previous?.shown ?? [], [requestId]),
+    lastShownAt: (now ?? DateTime.now()).millisecondsSinceEpoch,
+  );
 }
 
 Future<List<FeatureRequest>> _fetchDone(

@@ -212,8 +212,8 @@ screen shows a dismissible card: "Your idea is live", the request title and a
 Android. Other platforms, or a missing link, get no card.
 
 Each request shows the card once, and a device sees at most one card every
-90 days. The first visit only records which requests are already done. Declined
-requests never trigger it.
+90 days. This only counts once the card was visible. The first visit only records
+which requests are already done. Declined requests never trigger it.
 
 The SDK never calls the native review prompt. To use it, pass a callback. It
 follows the same rules and also fires without a store link:

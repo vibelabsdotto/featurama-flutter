@@ -15,6 +15,7 @@ class ShippedReviewCard extends StatefulWidget {
     required this.storeUrl,
     required this.onOpen,
     required this.onDismiss,
+    required this.onShown,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class ShippedReviewCard extends StatefulWidget {
   final VoidCallback? onOpen;
   final VoidCallback onDismiss;
 
+  /// Called after the card was on screen for the first time.
+  final VoidCallback onShown;
+
   @override
   State<ShippedReviewCard> createState() => _ShippedReviewCardState();
 }
@@ -32,6 +36,14 @@ class ShippedReviewCard extends StatefulWidget {
 class _ShippedReviewCardState extends State<ShippedReviewCard> {
   bool _opening = false;
   bool _openFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onShown();
+    });
+  }
 
   Future<void> _openStore() async {
     if (_opening) return;

@@ -32,6 +32,8 @@ class Branding extends StatelessWidget {
             Flexible(
               child: Text(
                 'Powered by Featurama',
+                textScaler: MediaQuery.textScalerOf(context)
+                    .clamp(maxScaleFactor: 1.5),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
