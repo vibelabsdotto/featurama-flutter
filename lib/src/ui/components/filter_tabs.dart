@@ -59,14 +59,18 @@ class FilterTabs extends StatelessWidget {
                       horizontal: 4,
                     ),
                     onPressed: () => onFilterChanged(filter.$1),
-                    child: Text(
-                      filter.$2,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: isActive ? theme.text : theme.textSecondary,
-                        decoration: TextDecoration.none,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        filter.$2,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: isActive ? theme.text : theme.textSecondary,
+                          decoration: TextDecoration.none,
+                        ),
                       ),
                     ),
                   ),

@@ -454,6 +454,8 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
         },
       );
     }
+    // While typing a request, the form needs the space above the keyboard.
+    final isTyping = _isAdding && MediaQuery.viewInsetsOf(context).bottom > 0;
     return FeaturamaSurface(
       theme: _theme,
       child: Column(
@@ -497,7 +499,7 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
                   if (_isAdding)
                     ConstrainedBox(
                       constraints: BoxConstraints(
-                        maxHeight: constraints.maxHeight * 0.6,
+                        maxHeight: constraints.maxHeight * (isTyping ? 1 : 0.6),
                       ),
                       child: SingleChildScrollView(
                         child: CreateRequestForm(
@@ -535,7 +537,7 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
                         ),
                       ),
                     ),
-                  if (_voteError != null)
+                  if (_voteError != null && !isTyping)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       child: Semantics(
@@ -550,45 +552,46 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
                         ),
                       ),
                     ),
-                  RequestList(
-                    theme: _theme,
-                    strings: _strings,
-                    header: _shipped == null || _storeUrl == null
-                        ? null
-                        : ShippedReviewCard(
-                            theme: _theme,
-                            strings: _strings,
-                            shipped: _shipped!,
-                            storeUrl: _storeUrl!,
-                            onOpen: _isAdding
-                                ? null
-                                : () => setState(
-                                    () => _selected = _shipped!.request,
-                                  ),
-                            onDismiss: () => setState(() => _shipped = null),
-                          ),
-                    data: _data,
-                    isLoading: _isLoading,
-                    isLoadingMore: _isLoadingMore,
-                    error: _error,
-                    votingIds: _votingIds,
-                    onToggleVote: _handleToggleVote,
-                    onOpen: _isAdding || _votingIds.isNotEmpty
-                        ? null
-                        : (request) {
-                            if (!mounted || session != _sessionVersion) {
-                              return;
-                            }
-                            setState(() => _selected = request);
-                          },
-                    onRefresh: _refresh,
-                    onLoadMore: () => _loadData(loadMore: true),
-                  ),
+                  if (!isTyping)
+                    RequestList(
+                      theme: _theme,
+                      strings: _strings,
+                      header: _shipped == null || _storeUrl == null
+                          ? null
+                          : ShippedReviewCard(
+                              theme: _theme,
+                              strings: _strings,
+                              shipped: _shipped!,
+                              storeUrl: _storeUrl!,
+                              onOpen: _isAdding
+                                  ? null
+                                  : () => setState(
+                                      () => _selected = _shipped!.request,
+                                    ),
+                              onDismiss: () => setState(() => _shipped = null),
+                            ),
+                      data: _data,
+                      isLoading: _isLoading,
+                      isLoadingMore: _isLoadingMore,
+                      error: _error,
+                      votingIds: _votingIds,
+                      onToggleVote: _handleToggleVote,
+                      onOpen: _isAdding || _votingIds.isNotEmpty
+                          ? null
+                          : (request) {
+                              if (!mounted || session != _sessionVersion) {
+                                return;
+                              }
+                              setState(() => _selected = request);
+                            },
+                      onRefresh: _refresh,
+                      onLoadMore: () => _loadData(loadMore: true),
+                    ),
                 ],
               ),
             ),
           ),
-          if (_showBranding)
+          if (_showBranding && !isTyping)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: Center(child: Branding(theme: _theme)),
