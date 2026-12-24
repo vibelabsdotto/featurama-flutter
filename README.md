@@ -191,6 +191,12 @@ Future<void> main() async {
 }
 ```
 
+`firebase_messaging` 17 marks `getToken` and `onTokenRefresh` as deprecated in
+favor of Firebase Installation IDs. The token API keeps working and needs no
+native changes. If your app already enabled registration by installation ID, call
+`register()` in the callback instead, return null, and pass every ID from
+`onRegistered` to `registerPushToken(FeaturamaPushToken.fcm(id))`.
+
 Without Firebase on iOS, pass the APNs token as
 `FeaturamaPushToken.apns(hexToken)`. To route to your own screens, read the
 payload with `FeaturamaNotification.tryParse(data)`. Leave out

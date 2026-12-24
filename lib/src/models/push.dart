@@ -20,7 +20,7 @@ enum FeaturamaPushEnvironment {
 
 /// A device token your app received from its push library.
 class FeaturamaPushToken {
-  /// A Firebase Cloud Messaging registration token.
+  /// A Firebase Cloud Messaging registration token or installation ID.
   const FeaturamaPushToken.fcm(this.token)
     : provider = FeaturamaPushProvider.fcm,
       environment = null;
