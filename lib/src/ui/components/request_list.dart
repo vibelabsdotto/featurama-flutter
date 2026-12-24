@@ -20,6 +20,7 @@ class RequestList extends StatelessWidget {
     this.isLoadingMore = false,
     this.onLoadMore,
     this.onOpen,
+    this.header,
   });
 
   final FeaturamaTheme theme;
@@ -33,6 +34,7 @@ class RequestList extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final Future<void> Function()? onLoadMore;
   final ValueChanged<FeatureRequest>? onOpen;
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +56,7 @@ class RequestList extends StatelessWidget {
               ),
             ),
           ),
+          if (header != null) SliverToBoxAdapter(child: header),
           if (error != null)
             SliverToBoxAdapter(
               child: Padding(

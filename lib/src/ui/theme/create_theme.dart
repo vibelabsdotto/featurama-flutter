@@ -48,6 +48,7 @@ FeaturamaTheme createTheme(Color accentColor, Brightness brightness) {
 
   if (isDark) {
     return FeaturamaTheme(
+      brightness: brightness,
       background: const Color(0xFF000000),
       card: const Color(0xFF1C1C1E),
       secondary: const Color(0xFF2C2C2E),
@@ -63,6 +64,7 @@ FeaturamaTheme createTheme(Color accentColor, Brightness brightness) {
   }
 
   return FeaturamaTheme(
+    brightness: brightness,
     background: const Color(0xFFF2F2F7),
     card: const Color(0xFFFFFFFF),
     secondary: const Color(0xFFF2F2F7),

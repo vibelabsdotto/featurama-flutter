@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 
 import '../featurama_client.dart';
 import '../exceptions/featurama_exception.dart';
@@ -7,10 +10,16 @@ import '../models/create_request_dto.dart';
 import '../models/feature_request.dart';
 import '../models/paginated_response.dart';
 import '../models/project_config.dart';
+import 'images/picked_image.dart';
+import 'support/support_chat.dart';
+import 'support/support_entry.dart';
 import 'theme/create_theme.dart';
 import 'theme/featurama_theme.dart';
 import 'strings/featurama_strings.dart';
 
+import 'utils/shipped_review.dart';
+import 'components/featurama_surface.dart';
+import 'components/shipped_review_card.dart';
 import 'components/header.dart';
 import 'components/filter_tabs.dart';
 import 'components/create_request_form.dart';
@@ -23,7 +32,9 @@ import 'components/branding.dart';
 /// - Header with close and add buttons
 /// - Filter tabs (New, Planned, In Progress, Done)
 /// - Feature request list with voting
-/// - Create request form
+/// - Create request form with images
+/// - Entry to the support chat with an unread badge, when enabled
+/// - Review card after a wish of this user went live
 ///
 /// Example:
 /// ```dart
@@ -35,14 +46,18 @@ import 'components/branding.dart';
 /// )
 /// ```
 class FeaturamaScreen extends StatefulWidget {
+  /// Creates a new [FeaturamaScreen].
   const FeaturamaScreen({
     required this.client,
     super.key,
     this.accentColor = const Color(0xFF007AFF),
     this.brightness = Brightness.light,
     this.onClose,
-    this.strings = const FeaturamaStrings(),
+    this.strings,
     this.submitterIdentifier,
+    this.initialRequestId,
+    this.deviceInfo,
+    this.onRequestShipped,
   });
 
   /// The Featurama API client to use for data fetching.
@@ -57,12 +72,25 @@ class FeaturamaScreen extends StatefulWidget {
   /// Called when the user taps close. If null, no close button is shown.
   final VoidCallback? onClose;
 
-  /// Localization strings. Override to customize text.
-  final FeaturamaStrings strings;
+  /// Texts to use. Defaults to the bundled strings of the device language.
+  final FeaturamaStrings? strings;
 
-  /// Uses this identity for listing, submission and voting. If omitted, a
-  /// persistent installation-specific identifier is generated locally.
+  /// Uses this identity for listing, submission and voting. Defaults to
+  /// [FeaturamaClient.currentIdentifier].
   final String? submitterIdentifier;
+
+  /// Opens this request right away, for example after a tapped notification.
+  final String? initialRequestId;
+
+  /// Additional details for support messages, for example `appVersion`.
+  final Map<String, dynamic>? deviceInfo;
+
+  /// Called when a request the user submitted or voted for went live.
+  ///
+  /// It follows the rules of the built-in review card: once per request and at
+  /// most every 90 days. Use it to show the native review prompt. It also fires
+  /// when the project has no store link and therefore no card.
+  final ValueChanged<FeatureRequest>? onRequestShipped;
 
   @override
   State<FeaturamaScreen> createState() => _FeaturamaScreenState();
@@ -83,10 +111,22 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
   final Set<String> _votingIds = {};
   ProjectConfig? _config;
   bool _isConfigLoading = true;
+  late String? _initialRequestId = widget.initialRequestId;
+  bool _showChat = false;
+  int _unreadCount = 0;
+  bool _shippedChecked = false;
+  ShippedRequest? _shipped;
   int _sessionVersion = 0;
   int _loadVersion = 0;
   int _configVersion = 0;
   int _identityVersion = 0;
+
+  FeaturamaStrings get _strings =>
+      widget.strings ??
+      FeaturamaStrings.forLocale(View.of(context).platformDispatcher.locale);
+
+  String? get _storeUrl =>
+      storeReviewUrl(_config?.reviewLinks, defaultTargetPlatform);
 
   bool get _showBranding => _config?.branding.showBranding ?? true;
 
@@ -114,6 +154,10 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
       _isAdding = false;
       _isSubmitting = false;
       _selected = null;
+      _showChat = false;
+      _unreadCount = 0;
+      _shippedChecked = false;
+      _shipped = null;
       _isLoading = true;
       _isLoadingMore = false;
       _votingIds.clear();
@@ -138,8 +182,77 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
     } finally {
       if (mounted && version == _configVersion) {
         setState(() => _isConfigLoading = false);
+        unawaited(_loadUnreadCount());
+        unawaited(_checkShipped());
       }
     }
+  }
+
+  Future<void> _loadUnreadCount() async {
+    if (!(_config?.support.enabled ?? false)) return;
+    final session = _sessionVersion;
+    try {
+      final count = await widget.client.getUnreadSupportCount();
+      if (mounted && session == _sessionVersion && !_showChat) {
+        setState(() => _unreadCount = count);
+      }
+    } catch (_) {
+      // The badge is optional.
+    }
+  }
+
+  /// Runs once per visit, after the identity and the config are known.
+  Future<void> _checkShipped() async {
+    if (_shippedChecked || _isConfigLoading || _voterId == null) return;
+    _shippedChecked = true;
+    final session = _sessionVersion;
+    try {
+      final shipped = await findShippedRequest(
+        widget.client,
+        _voterId!,
+        canNotify: _storeUrl != null || widget.onRequestShipped != null,
+      );
+      if (shipped == null || !mounted || session != _sessionVersion) return;
+      setState(() => _shipped = shipped);
+      widget.onRequestShipped?.call(shipped.request);
+    } catch (_) {
+      // The review card must never affect the board.
+    }
+  }
+
+  Future<void> _openInitialRequest() async {
+    final id = _initialRequestId;
+    if (id == null) return;
+    _initialRequestId = null;
+    final session = _sessionVersion;
+    try {
+      for (var page = 1; page <= 3; page++) {
+        final result = await widget.client.getRequests(
+          page: page,
+          pageSize: 100,
+          submitterIdentifier: _voterId,
+        );
+        if (!mounted || session != _sessionVersion) return;
+        for (final request in result.items) {
+          if (request.id == id) {
+            setState(() => _selected = request);
+            return;
+          }
+        }
+        if (!result.hasNextPage) return;
+      }
+    } catch (_) {
+      // The board stays usable and shows its own error.
+    }
+  }
+
+  void _closeChat() {
+    if (!mounted) return;
+    setState(() {
+      _showChat = false;
+      _unreadCount = 0;
+    });
+    _loadUnreadCount();
   }
 
   Future<void> _initVoterId() async {
@@ -155,11 +268,13 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
       if (!mounted || version != _identityVersion) return;
       if (id.trim().isEmpty) throw StateError('Empty submitter identifier');
       setState(() => _voterId = id);
+      unawaited(_checkShipped());
+      unawaited(_openInitialRequest());
       await _loadData();
     } catch (_) {
       if (mounted && version == _identityVersion) {
         setState(() {
-          _error = widget.strings.error;
+          _error = _strings.error;
           _isLoading = false;
         });
       }
@@ -213,8 +328,8 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
       if (mounted && version == _loadVersion) {
         setState(
           () => _error = error is UnauthorizedException
-              ? widget.strings.authError
-              : widget.strings.error,
+              ? _strings.authError
+              : _strings.error,
         );
       }
     } finally {
@@ -231,19 +346,30 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
     String title,
     String description,
     String? email,
+    List<PickedImage> images,
   ) async {
     if (_voterId == null || _config == null || _isConfigLoading) {
       throw StateError('Submission settings are not ready');
     }
     final session = _sessionVersion;
-    await widget.client.createRequest(
-      CreateRequestDto(
-        title: title,
-        description: description,
-        submitterIdentifier: _voterId!,
-        email: email,
-      ),
-    );
+    try {
+      await widget.client.createRequest(
+        CreateRequestDto(
+          title: title,
+          description: description,
+          submitterIdentifier: _voterId!,
+          email: email,
+          deviceInfo: widget.deviceInfo,
+          attachmentIds: await uploadImages(widget.client, images),
+        ),
+      );
+    } on ValidationException {
+      // The server may have dropped images that were uploaded long ago.
+      for (final image in images) {
+        image.attachmentId = null;
+      }
+      rethrow;
+    }
     if (!mounted || session != _sessionVersion) return;
     setState(() {
       _isAdding = false;
@@ -278,7 +404,7 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
       }
     } catch (_) {
       if (mounted && session == _sessionVersion) {
-        setState(() => _voteError = widget.strings.voteError);
+        setState(() => _voteError = _strings.voteError);
       }
     } finally {
       if (mounted && session == _sessionVersion) {
@@ -290,6 +416,24 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
   @override
   Widget build(BuildContext context) {
     final session = _sessionVersion;
+    if (_showChat) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _closeChat();
+        },
+        child: SupportChat(
+          client: widget.client,
+          theme: _theme,
+          strings: _strings,
+          config: _config,
+          identifier: _voterId,
+          deviceInfo: widget.deviceInfo,
+          onBack: _closeChat,
+          embedded: true,
+        ),
+      );
+    }
     if (_selected != null && _voterId != null) {
       return RequestDetail(
         key: ValueKey('$session:${_selected!.id}'),
@@ -298,7 +442,7 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
         viewer: _voterId!,
         showBranding: _showBranding,
         theme: _theme,
-        strings: widget.strings,
+        strings: _strings,
         onBack: () {
           if (!mounted || session != _sessionVersion) return;
           setState(() => _selected = null);
@@ -310,119 +454,146 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
         },
       );
     }
-    return Container(
-      color: _theme.background,
-      child: SafeArea(
-        child: Column(
-          children: [
-            Header(
+    return FeaturamaSurface(
+      theme: _theme,
+      child: Column(
+        children: [
+          Header(
+            theme: _theme,
+            strings: _strings,
+            onClose: _isSubmitting ? null : widget.onClose,
+            onAdd: _voterId == null || _isAdding
+                ? null
+                : () => setState(() => _isAdding = true),
+          ),
+          if (!_isAdding && (_config?.support.enabled ?? false))
+            SupportEntry(
               theme: _theme,
-              strings: widget.strings,
-              onClose: _isSubmitting ? null : widget.onClose,
-              onAdd: _voterId == null || _isAdding
+              strings: _strings,
+              unreadCount: _unreadCount,
+              onOpen: _voterId == null
                   ? null
-                  : () => setState(() => _isAdding = true),
+                  : () => setState(() => _showChat = true),
             ),
-            FilterTabs(
-              theme: _theme,
-              strings: widget.strings,
-              activeFilter: _activeFilter,
-              onFilterChanged: (filter) {
-                if (filter == _activeFilter) return;
-                setState(() {
-                  _activeFilter = filter;
-                  _data = null;
-                  _voteError = null;
-                });
-                _loadData();
-              },
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) => Column(
-                  children: [
-                    if (_isAdding)
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: constraints.maxHeight * 0.6,
-                        ),
-                        child: SingleChildScrollView(
-                          child: CreateRequestForm(
-                            key: ValueKey(_sessionVersion),
-                            theme: _theme,
-                            strings: widget.strings,
-                            emailCollection: _config?.emailCollection ?? 'none',
-                            enabled: _config != null && !_isConfigLoading,
-                            settingsMessage: _isConfigLoading
-                                ? widget.strings.loading
-                                : _config == null
-                                ? widget.strings.configError
-                                : null,
-                            onRetrySettings: _isConfigLoading
-                                ? null
-                                : _loadConfig,
-                            onBusyChanged: (busy) {
-                              if (mounted && session == _sessionVersion) {
-                                setState(() => _isSubmitting = busy);
-                              }
-                            },
-                            onSubmit: (title, description, email) {
-                              if (!mounted || session != _sessionVersion) {
-                                throw StateError('Viewer changed');
-                              }
-                              return _handleSubmit(title, description, email);
-                            },
-                            onCancel: () => setState(() => _isAdding = false),
-                          ),
+          FilterTabs(
+            theme: _theme,
+            strings: _strings,
+            activeFilter: _activeFilter,
+            onFilterChanged: (filter) {
+              if (filter == _activeFilter) return;
+              setState(() {
+                _activeFilter = filter;
+                _data = null;
+                _voteError = null;
+              });
+              _loadData();
+            },
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) => Column(
+                children: [
+                  if (_isAdding)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: constraints.maxHeight * 0.6,
+                      ),
+                      child: SingleChildScrollView(
+                        child: CreateRequestForm(
+                          key: ValueKey(_sessionVersion),
+                          theme: _theme,
+                          strings: _strings,
+                          emailCollection: _config?.emailCollection ?? 'none',
+                          uploads: _config?.uploads,
+                          enabled: _config != null && !_isConfigLoading,
+                          settingsMessage: _isConfigLoading
+                              ? _strings.loading
+                              : _config == null
+                              ? _strings.configError
+                              : null,
+                          onRetrySettings: _isConfigLoading
+                              ? null
+                              : _loadConfig,
+                          onBusyChanged: (busy) {
+                            if (mounted && session == _sessionVersion) {
+                              setState(() => _isSubmitting = busy);
+                            }
+                          },
+                          onSubmit: (title, description, email, images) {
+                            if (!mounted || session != _sessionVersion) {
+                              throw StateError('Viewer changed');
+                            }
+                            return _handleSubmit(
+                              title,
+                              description,
+                              email,
+                              images,
+                            );
+                          },
+                          onCancel: () => setState(() => _isAdding = false),
                         ),
                       ),
-                    if (_voteError != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            _voteError!,
-                            style: TextStyle(
-                              color: _theme.text,
-                              fontSize: 14,
-                              decoration: TextDecoration.none,
-                            ),
-                          ),
-                        ),
-                      ),
-                    RequestList(
-                      theme: _theme,
-                      strings: widget.strings,
-                      data: _data,
-                      isLoading: _isLoading,
-                      isLoadingMore: _isLoadingMore,
-                      error: _error,
-                      votingIds: _votingIds,
-                      onToggleVote: _handleToggleVote,
-                      onOpen: _isAdding || _votingIds.isNotEmpty
-                          ? null
-                          : (request) {
-                              if (!mounted || session != _sessionVersion) {
-                                return;
-                              }
-                              setState(() => _selected = request);
-                            },
-                      onRefresh: _refresh,
-                      onLoadMore: () => _loadData(loadMore: true),
                     ),
-                  ],
-                ),
+                  if (_voteError != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _voteError!,
+                          style: TextStyle(
+                            color: _theme.text,
+                            fontSize: 14,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                  RequestList(
+                    theme: _theme,
+                    strings: _strings,
+                    header: _shipped == null || _storeUrl == null
+                        ? null
+                        : ShippedReviewCard(
+                            theme: _theme,
+                            strings: _strings,
+                            shipped: _shipped!,
+                            storeUrl: _storeUrl!,
+                            onOpen: _isAdding
+                                ? null
+                                : () => setState(
+                                    () => _selected = _shipped!.request,
+                                  ),
+                            onDismiss: () => setState(() => _shipped = null),
+                          ),
+                    data: _data,
+                    isLoading: _isLoading,
+                    isLoadingMore: _isLoadingMore,
+                    error: _error,
+                    votingIds: _votingIds,
+                    onToggleVote: _handleToggleVote,
+                    onOpen: _isAdding || _votingIds.isNotEmpty
+                        ? null
+                        : (request) {
+                            if (!mounted || session != _sessionVersion) {
+                              return;
+                            }
+                            setState(() => _selected = request);
+                          },
+                    onRefresh: _refresh,
+                    onLoadMore: () => _loadData(loadMore: true),
+                  ),
+                ],
               ),
             ),
-            if (_showBranding)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: Center(child: Branding(theme: _theme)),
-              ),
-          ],
-        ),
+          ),
+          if (_showBranding)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Center(child: Branding(theme: _theme)),
+            ),
+        ],
       ),
     );
   }

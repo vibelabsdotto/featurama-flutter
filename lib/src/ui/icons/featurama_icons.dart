@@ -35,7 +35,7 @@ class _ClosePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_ClosePainter oldDelegate) => oldDelegate.color != color;
 }
 
 class PlusIcon extends StatelessWidget {
@@ -66,7 +66,7 @@ class _PlusPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_PlusPainter oldDelegate) => oldDelegate.color != color;
 }
 
 class ChevronUpIcon extends StatelessWidget {
@@ -102,7 +102,8 @@ class _ChevronUpPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_ChevronUpPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 // SVG path data from the original featurama-logo.svg
@@ -187,7 +188,8 @@ class _FeaturamaLogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_FeaturamaLogoPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class SendIcon extends StatelessWidget {
@@ -232,5 +234,183 @@ class _SendPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_SendPainter oldDelegate) => oldDelegate.color != color;
+}
+
+class ChatIcon extends StatelessWidget {
+  const ChatIcon({required this.size, required this.color, super.key});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(size: Size(size, size), painter: _ChatPainter(color));
+  }
+}
+
+class _ChatPainter extends CustomPainter {
+  _ChatPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = s * 0.08
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawPath(
+      Path()
+        ..moveTo(s * 0.28, s * 0.72)
+        ..lineTo(s * 0.28, s * 0.9)
+        ..lineTo(s * 0.48, s * 0.72)
+        ..lineTo(s * 0.78, s * 0.72)
+        ..quadraticBezierTo(s * 0.9, s * 0.72, s * 0.9, s * 0.6)
+        ..lineTo(s * 0.9, s * 0.26)
+        ..quadraticBezierTo(s * 0.9, s * 0.14, s * 0.78, s * 0.14)
+        ..lineTo(s * 0.22, s * 0.14)
+        ..quadraticBezierTo(s * 0.1, s * 0.14, s * 0.1, s * 0.26)
+        ..lineTo(s * 0.1, s * 0.6)
+        ..quadraticBezierTo(s * 0.1, s * 0.72, s * 0.22, s * 0.72)
+        ..close(),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ChatPainter oldDelegate) => oldDelegate.color != color;
+}
+
+class PhotoIcon extends StatelessWidget {
+  const PhotoIcon({required this.size, required this.color, super.key});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(size: Size(size, size), painter: _PhotoPainter(color));
+  }
+}
+
+class _PhotoPainter extends CustomPainter {
+  _PhotoPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = s * 0.08
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        s * 0.1,
+        s * 0.16,
+        s * 0.9,
+        s * 0.84,
+        Radius.circular(s * 0.12),
+      ),
+      paint,
+    );
+    canvas.drawCircle(Offset(s * 0.34, s * 0.38), s * 0.07, paint);
+    canvas.drawPath(
+      Path()
+        ..moveTo(s * 0.14, s * 0.74)
+        ..lineTo(s * 0.38, s * 0.56)
+        ..lineTo(s * 0.52, s * 0.66)
+        ..lineTo(s * 0.68, s * 0.46)
+        ..lineTo(s * 0.88, s * 0.64),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PhotoPainter oldDelegate) => oldDelegate.color != color;
+}
+
+class ChevronLeftIcon extends StatelessWidget {
+  const ChevronLeftIcon({required this.size, required this.color, super.key});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size),
+      painter: _ChevronLeftPainter(color),
+    );
+  }
+}
+
+class _ChevronLeftPainter extends CustomPainter {
+  _ChevronLeftPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = s * 0.08
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawPath(
+      Path()
+        ..moveTo(s * 0.62, s * 0.2)
+        ..lineTo(s * 0.36, s * 0.5)
+        ..lineTo(s * 0.62, s * 0.8),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ChevronLeftPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class ChevronRightIcon extends StatelessWidget {
+  const ChevronRightIcon({required this.size, required this.color, super.key});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size),
+      painter: _ChevronRightPainter(color),
+    );
+  }
+}
+
+class _ChevronRightPainter extends CustomPainter {
+  _ChevronRightPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = s * 0.08
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawPath(
+      Path()
+        ..moveTo(s * 0.38, s * 0.2)
+        ..lineTo(s * 0.64, s * 0.5)
+        ..lineTo(s * 0.38, s * 0.8),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ChevronRightPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

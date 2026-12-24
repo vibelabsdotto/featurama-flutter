@@ -44,4 +44,6 @@ export 'src/models/project_config.dart';
 export 'src/models/review_links_config.dart';
 export 'src/models/comment.dart';
 export 'src/ui/featurama_screen.dart';
+export 'src/ui/featurama_support_screen.dart';
+export 'src/ui/open_notification.dart';
 export 'src/ui/strings/featurama_strings.dart';

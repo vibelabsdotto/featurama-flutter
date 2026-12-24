@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 class FeaturamaTheme {
   const FeaturamaTheme({
+    required this.brightness,
     required this.background,
     required this.card,
     required this.secondary,
@@ -15,6 +16,7 @@ class FeaturamaTheme {
     required this.gray100,
   });
 
+  final Brightness brightness;
   final Color background;
   final Color card;
   final Color secondary;

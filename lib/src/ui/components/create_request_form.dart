@@ -4,6 +4,10 @@ import '../theme/featurama_theme.dart';
 import '../../exceptions/featurama_exception.dart';
 import '../strings/featurama_strings.dart';
 import '../icons/featurama_icons.dart';
+import '../../models/project_config.dart';
+import '../images/attachment_images.dart';
+import '../images/picked_image.dart';
+import 'featurama_text_field.dart';
 
 class CreateRequestForm extends StatefulWidget {
   const CreateRequestForm({
@@ -21,11 +25,17 @@ class CreateRequestForm extends StatefulWidget {
     this.submitLabel,
     this.errorLabel,
     this.onBusyChanged,
+    this.uploads,
   });
 
   final FeaturamaTheme theme;
   final FeaturamaStrings strings;
-  final Future<void> Function(String title, String description, String? email)
+  final Future<void> Function(
+    String title,
+    String description,
+    String? email,
+    List<PickedImage> images,
+  )
   onSubmit;
   final VoidCallback onCancel;
   final String emailCollection;
@@ -38,6 +48,9 @@ class CreateRequestForm extends StatefulWidget {
   final String? errorLabel;
   final ValueChanged<bool>? onBusyChanged;
 
+  /// Null or disabled hides the image button.
+  final UploadsConfig? uploads;
+
   @override
   State<CreateRequestForm> createState() => _CreateRequestFormState();
 }
@@ -46,6 +59,8 @@ class _CreateRequestFormState extends State<CreateRequestForm> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _emailController = TextEditingController();
+  List<PickedImage> _images = [];
+  bool _isPicking = false;
   bool _isSubmitting = false;
   String? _error;
 
@@ -93,11 +108,17 @@ class _CreateRequestFormState extends State<CreateRequestForm> {
     });
     widget.onBusyChanged?.call(true);
     try {
-      await widget.onSubmit(title, description, email.isEmpty ? null : email);
+      await widget.onSubmit(
+        title,
+        description,
+        email.isEmpty ? null : email,
+        _images,
+      );
       if (!mounted) return;
       _titleController.clear();
       _descriptionController.clear();
       _emailController.clear();
+      _images = [];
     } catch (error) {
       if (mounted) {
         setState(
@@ -114,43 +135,40 @@ class _CreateRequestFormState extends State<CreateRequestForm> {
     }
   }
 
+  Future<void> _addImages() async {
+    final uploads = widget.uploads!;
+    setState(() {
+      _isPicking = true;
+      _error = null;
+    });
+    final result = await pickImages(
+      limit: uploads.maxPerMessage - _images.length,
+      config: uploads,
+      strings: widget.strings,
+    );
+    if (!mounted) return;
+    setState(() {
+      _isPicking = false;
+      _images = [..._images, ...result.images];
+      _error = result.error;
+    });
+  }
+
   Widget _buildInput(
     TextEditingController controller,
     String label,
     int maxLines, {
     bool email = false,
   }) {
-    final t = widget.theme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Semantics(
+      child: FeaturamaTextField(
+        theme: widget.theme,
+        controller: controller,
         label: label,
-        child: CupertinoTextField(
-          controller: controller,
-          placeholder: label,
-          placeholderStyle: TextStyle(fontSize: 16, color: t.textSecondary),
-          style: TextStyle(fontSize: 16, color: t.text),
-          cursorColor: t.accent,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: t.secondary,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          maxLines: maxLines,
-          enabled: !_isSubmitting,
-          keyboardType: email
-              ? TextInputType.emailAddress
-              : maxLines > 1
-              ? TextInputType.multiline
-              : TextInputType.text,
-          textInputAction: maxLines > 1
-              ? TextInputAction.newline
-              : TextInputAction.next,
-          textCapitalization: email
-              ? TextCapitalization.none
-              : TextCapitalization.sentences,
-          autocorrect: !email,
-        ),
+        maxLines: maxLines,
+        enabled: !_isSubmitting,
+        email: email,
       ),
     );
   }
@@ -183,6 +201,51 @@ class _CreateRequestFormState extends State<CreateRequestForm> {
                     : s.emailOptional,
                 1,
                 email: true,
+              ),
+            if (_images.isNotEmpty) ...[
+              PickedImageStrip(
+                theme: t,
+                strings: s,
+                images: _images,
+                onRemove: _isSubmitting
+                    ? null
+                    : (image) => setState(
+                        () => _images = [
+                          for (final item in _images)
+                            if (item != image) item,
+                        ],
+                      ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (widget.uploads?.enabled ?? false)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: CupertinoButton(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  onPressed:
+                      _isSubmitting ||
+                          _isPicking ||
+                          _images.length >= widget.uploads!.maxPerMessage
+                      ? null
+                      : _addImages,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_isPicking)
+                        CupertinoActivityIndicator(color: t.accent)
+                      else
+                        PhotoIcon(size: 22, color: t.accent),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          '${s.addImage} (${_images.length}/${widget.uploads!.maxPerMessage})',
+                          style: TextStyle(fontSize: 15, color: t.accent),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             if (widget.settingsMessage != null) ...[
               Semantics(
@@ -242,7 +305,7 @@ class _CreateRequestFormState extends State<CreateRequestForm> {
                     color: t.accent,
                     disabledColor: t.accent.withAlpha(128),
                     borderRadius: BorderRadius.circular(8),
-                    onPressed: widget.enabled && !_isSubmitting
+                    onPressed: widget.enabled && !_isSubmitting && !_isPicking
                         ? _handleSubmit
                         : null,
                     child: Row(
