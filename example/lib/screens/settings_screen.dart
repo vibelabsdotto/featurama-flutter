@@ -36,9 +36,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       FeaturamaClient.validateApiKey(apiKey);
       FeaturamaClient.validateBaseUrl(baseUrl);
     } on ArgumentError catch (error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message.toString())));
       return;
     }
 

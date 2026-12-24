@@ -1,6 +1,7 @@
 name: featurama
-description: Flutter SDK and feedback screen for Featurama. Collect feature requests, manage votes and comments, and follow your product roadmap.
+description: In-app feedback for Flutter. Feature requests with votes and comments, a support chat with images, paying-user status, push hooks and a review prompt.
 version: 0.1.0
+homepage: https://featurama.app
 repository: https://github.com/vibelabsdotto/featurama-flutter
 issue_tracker: https://github.com/vibelabsdotto/featurama-flutter/issues
 
