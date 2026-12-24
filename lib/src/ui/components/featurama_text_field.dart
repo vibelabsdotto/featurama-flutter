@@ -34,8 +34,13 @@ class FeaturamaTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final multiline = maxLines > 1;
-    return Semantics(
-      label: label,
+    return ListenableBuilder(
+      listenable: controller,
+      // The visible placeholder is the label of an empty field.
+      builder: (_, child) => Semantics(
+        label: controller.text.isEmpty ? null : label,
+        child: child,
+      ),
       child: CupertinoTextField(
         controller: controller,
         placeholder: label,

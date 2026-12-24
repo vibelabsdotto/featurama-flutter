@@ -114,12 +114,17 @@ class SupportChatController extends ChangeNotifier {
     }
   }
 
+  static int _byTime(SupportMessage a, SupportMessage b) {
+    final order = a.createdAt.compareTo(b.createdAt);
+    return order != 0 ? order : a.id.compareTo(b.id);
+  }
+
   void _merge(List<SupportMessage> incoming) {
     if (incoming.isEmpty) return;
     messages = {
       for (final message in messages) message.id: message,
       for (final message in incoming) message.id: message,
-    }.values.toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    }.values.toList()..sort(_byTime);
     // A response can get lost although the server stored the message.
     for (final message in incoming) {
       outbox.removeWhere((item) {
