@@ -58,7 +58,10 @@ class FeaturamException implements Exception {
     }
 
     for (final header in error.requestOptions.headers.entries) {
-      if (header.key.toLowerCase() == 'x-api-key') {
+      if (const {
+        'x-api-key',
+        'x-featurama-user-token',
+      }.contains(header.key.toLowerCase())) {
         final key = header.value?.toString() ?? '';
         if (key.isNotEmpty) {
           message = message
@@ -102,12 +105,14 @@ typedef FeaturamaException = FeaturamException;
 
 /// Exception thrown when input does not satisfy the API requirements.
 class ValidationException extends FeaturamException {
+  /// Creates a new [ValidationException].
   const ValidationException({super.message = 'Invalid request'})
     : super(statusCode: 400);
 }
 
 /// Exception thrown for ownership or moderation restrictions.
 class ForbiddenException extends FeaturamException {
+  /// Creates a new [ForbiddenException].
   const ForbiddenException({super.message = 'Forbidden'})
     : super(statusCode: 403);
 }

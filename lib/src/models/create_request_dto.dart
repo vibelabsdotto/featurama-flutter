@@ -7,6 +7,7 @@ class CreateRequestDto {
     required this.submitterIdentifier,
     this.email,
     this.deviceInfo,
+    this.attachmentIds = const [],
   });
 
   /// Title of the feature request.
@@ -27,6 +28,9 @@ class CreateRequestDto {
   /// Optional, caller-provided device metadata. Not collected automatically.
   final Map<String, dynamic>? deviceInfo;
 
+  /// Images uploaded with `FeaturamaClient.uploadImage`, at most five.
+  final List<String> attachmentIds;
+
   /// Converts this [CreateRequestDto] to a JSON map.
   Map<String, dynamic> toJson() {
     return {
@@ -35,6 +39,7 @@ class CreateRequestDto {
       'submitterIdentifier': submitterIdentifier,
       if (email != null) 'email': email,
       if (deviceInfo != null) 'deviceInfo': deviceInfo,
+      if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
     };
   }
 

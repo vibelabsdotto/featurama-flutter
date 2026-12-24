@@ -1,3 +1,5 @@
+import 'featurama_attachment.dart';
+
 /// Status of a feature request.
 enum FeatureRequestStatus {
   /// Initial state when a request is submitted.
@@ -69,6 +71,7 @@ class FeatureRequest {
     this.hasVoted = false,
     this.submitterEmail,
     this.deviceInfo,
+    this.attachments = const [],
   });
 
   /// Creates a [FeatureRequest] from a JSON map.
@@ -88,6 +91,7 @@ class FeatureRequest {
       hasVoted: json['hasVoted'] as bool? ?? false,
       submitterEmail: json['submitterEmail'] as String?,
       deviceInfo: json['deviceInfo'] as Map<String, dynamic>?,
+      attachments: FeaturamaAttachment.listFromJson(json['attachments']),
     );
   }
 
@@ -129,7 +133,12 @@ class FeatureRequest {
 
   /// Returned only when the backend permits contact/device metadata.
   final String? submitterEmail;
+
+  /// Device metadata sent with the request, if the backend returns it.
   final Map<String, dynamic>? deviceInfo;
+
+  /// Images attached to the request.
+  final List<FeaturamaAttachment> attachments;
 
   /// Converts this [FeatureRequest] to a JSON map.
   Map<String, dynamic> toJson() {
@@ -146,6 +155,8 @@ class FeatureRequest {
       'commentCount': commentCount,
       'isApproved': isApproved,
       'hasVoted': hasVoted,
+      if (attachments.isNotEmpty)
+        'attachments': [for (final item in attachments) item.toJson()],
       if (submitterEmail != null) 'submitterEmail': submitterEmail,
       if (deviceInfo != null) 'deviceInfo': deviceInfo,
     };

@@ -1,12 +1,27 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import 'exceptions/featurama_exception.dart';
+import 'installation.dart';
 import 'models/create_request_dto.dart';
 import 'models/comment.dart';
 import 'models/feature_request.dart';
+import 'models/featurama_user.dart';
 import 'models/paginated_response.dart';
 import 'models/project_config.dart';
+import 'models/push.dart';
+import 'models/support.dart';
 import 'models/update_request_dto.dart';
+import 'platform/platform.dart'
+    if (dart.library.ui) 'platform/platform_flutter.dart';
+
+/// Asks for the push permission and returns the device token, or null when the
+/// user declined.
+typedef FeaturamaPushTokenRequest = Future<FeaturamaPushToken?> Function();
+
+const _pushRequestedKey = 'featurama_push_requested';
 
 /// Client for interacting with the Featurama API.
 ///
@@ -51,10 +66,16 @@ class FeaturamaClient {
   /// adapters and interceptors must honor `followRedirects: false`, must not
   /// retarget requests and must not log the `X-Api-Key` header. In browsers
   /// redirects are handled by the browser itself.
+  ///
+  /// [onRequestPushToken] runs once per installation, right after the first
+  /// support message or feature request was sent. That is the moment to show
+  /// the push permission prompt. Return the token and the SDK registers it.
+  /// Omit it when your app registers tokens with [registerPushToken] itself.
   FeaturamaClient({
     required String apiKey,
     String baseUrl = defaultBaseUrl,
     Dio? dio,
+    this.onRequestPushToken,
   }) : _apiKey = validateApiKey(apiKey),
        _baseUrl = validateBaseUrl(baseUrl),
        _dio = dio ?? _createDio(),
@@ -112,11 +133,18 @@ class FeaturamaClient {
     ),
   );
 
+  /// Called when the push permission prompt belongs on screen.
+  final FeaturamaPushTokenRequest? onRequestPushToken;
+
   final Dio _dio;
   final bool _ownsDio;
   final String _apiKey;
   final String _baseUrl;
   bool _closed = false;
+  String? _identifier;
+  Map<String, Object?>? _pendingUser;
+  Future<void> _userQueue = Future.value();
+  bool _requestingPush = false;
 
   // Never mutate an injected transport: multiple projects may share it.
   String _url(String path) {
@@ -175,14 +203,17 @@ class FeaturamaClient {
   ///
   /// Throws [FeaturamException] if the request fails.
   Future<FeatureRequest> createRequest(CreateRequestDto dto) async {
+    _retryIdentify();
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         _url('/api/public/requests'),
-        options: _options,
+        options: dto.attachmentIds.isEmpty ? _options : await _tokenOptions(),
         data: dto.toJson(),
       );
 
-      return FeatureRequest.fromJson(response.data!);
+      final request = FeatureRequest.fromJson(response.data!);
+      unawaited(_requestPushToken(dto.submitterIdentifier));
+      return request;
     } on DioException catch (e) {
       throw FeaturamException.fromDioError(e, baseUrl: _baseUrl);
     }
@@ -286,12 +317,13 @@ class FeaturamaClient {
     }
   }
 
-  /// Fetches the project configuration (branding, email settings).
+  /// Fetches the project configuration (branding, email, support, uploads).
   ///
   /// Returns the [ProjectConfig] for the current project.
   ///
   /// Throws [FeaturamException] if the request fails.
   Future<ProjectConfig> getConfig() async {
+    _retryIdentify();
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         _url('/api/public/config'),
@@ -392,6 +424,288 @@ class FeaturamaClient {
       return await voteComment(requestId, commentId, voterIdentifier);
     } on ConflictException {
       return removeCommentVote(requestId, commentId, voterIdentifier);
+    }
+  }
+
+  Future<Options> _tokenOptions() async {
+    final options = _options;
+    options.headers!['X-Featurama-User-Token'] = await getOrCreateUserToken();
+    return options;
+  }
+
+  /// The identifier used for requests, votes and support messages.
+  ///
+  /// Returns the value passed to [identify], or a persisted anonymous device
+  /// identifier.
+  Future<String> currentIdentifier() async =>
+      _identifier ?? await getOrCreateDeviceIdentifier();
+
+  /// Tells the developer who is using the app and whether they pay.
+  ///
+  /// Call it at app start and whenever something changes. Pass the user ID of
+  /// your app as [identifier]; without it the anonymous device identifier is
+  /// used. The screens pick the identifier up automatically.
+  ///
+  /// Omitted fields stay unchanged on the server. List fields in [clear] to
+  /// remove their value. [attributes] replaces all previous attributes and
+  /// accepts up to 20 string, number or boolean values. [customerId] is your
+  /// RevenueCat, Superwall, Adapty or Stripe customer.
+  ///
+  /// Returns the stored user. Network and server failures return null and are
+  /// retried with the next SDK call. Throws [ValidationException] when the
+  /// backend rejects a value.
+  Future<FeaturamaUser?> identify({
+    String? identifier,
+    bool? isPaying,
+    String? plan,
+    String? customerId,
+    String? name,
+    String? email,
+    Map<String, Object>? attributes,
+    Set<FeaturamaUserField> clear = const {},
+  }) {
+    if (identifier != null) {
+      if (identifier.trim().isEmpty) {
+        throw ArgumentError('identifier must not be empty');
+      }
+      // Never carry unsent values of one user over to the next one.
+      if (_identifier != null && _identifier != identifier) _pendingUser = null;
+      _identifier = identifier;
+    }
+    _pendingUser = {
+      ...?_pendingUser,
+      for (final field in clear) field.name: null,
+      'isPaying': ?isPaying,
+      'plan': ?plan,
+      'customerId': ?customerId,
+      'name': ?name,
+      'email': ?email,
+      'attributes': ?attributes,
+    };
+    return _sendPendingUser();
+  }
+
+  // One request at a time, so an older value never overwrites a newer one.
+  Future<FeaturamaUser?> _sendPendingUser() {
+    final result = _userQueue.then((_) async {
+      final fields = _pendingUser;
+      if (fields == null || _closed) return null;
+      try {
+        final response = await _dio.put<Map<String, dynamic>>(
+          _url('/api/public/user'),
+          options: await _tokenOptions(),
+          data: {'identifier': await currentIdentifier(), ...fields},
+        );
+        if (identical(_pendingUser, fields)) _pendingUser = null;
+        return FeaturamaUser.fromJson(response.data!);
+      } on DioException catch (e) {
+        final status = e.response?.statusCode;
+        // An older backend does not know this endpoint.
+        final rejected = status == 400 || status == 404;
+        if (rejected && identical(_pendingUser, fields)) _pendingUser = null;
+        if (status == 400 || status == 401 || status == 403) {
+          throw FeaturamException.fromDioError(e, baseUrl: _baseUrl);
+        }
+        return null;
+      }
+    });
+    _userQueue = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
+  void _retryIdentify() {
+    if (_pendingUser != null) _sendPendingUser().ignore();
+  }
+
+  /// Uploads an image and returns its attachment ID.
+  ///
+  /// Pass the ID to [sendSupportMessage] or [CreateRequestDto.attachmentIds].
+  /// The [contentType] must be one of [UploadsConfig.contentTypes]. The
+  /// built-in screens scale images down before uploading, this method does not.
+  ///
+  /// Throws [FeaturamException] if the upload fails.
+  Future<String> uploadImage(
+    Uint8List bytes, {
+    required String contentType,
+  }) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        _url('/api/public/uploads'),
+        options: await _tokenOptions(),
+        data: {'contentType': contentType, 'sizeBytes': bytes.length},
+      );
+      final upload = response.data!;
+      await _dio.requestUri<void>(
+        Uri.parse(upload['uploadUrl'] as String),
+        data: bytes,
+        options: Options(
+          method: upload['method'] as String? ?? 'PUT',
+          headers: Map<String, dynamic>.of(
+            upload['headers'] as Map<String, dynamic>? ?? const {},
+          ),
+          contentType: contentType,
+          validateStatus: _options.validateStatus,
+          followRedirects: false,
+          maxRedirects: 0,
+        ),
+      );
+      return upload['attachmentId'] as String;
+    } on DioException catch (e) {
+      throw FeaturamException.fromDioError(e, baseUrl: _baseUrl);
+    }
+  }
+
+  /// Loads the support conversation of this installation.
+  ///
+  /// Returns the latest 100 messages, or only newer ones when [after] is the
+  /// cursor of an earlier response. Loading does not mark messages as read.
+  ///
+  /// Throws [NotFoundException] when the backend has no support chat.
+  Future<SupportThread> getSupportConversation({String? after}) async {
+    _retryIdentify();
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        _url('/api/public/support/conversation'),
+        options: await _tokenOptions(),
+        queryParameters: {'after': ?after},
+      );
+      return SupportThread.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw FeaturamException.fromDioError(e, baseUrl: _baseUrl);
+    }
+  }
+
+  /// Sends a support message with text, images or both.
+  ///
+  /// Reuse the same [clientMessageId] when you retry a failed message: the
+  /// backend then returns the existing message instead of a duplicate. The
+  /// first message starts the conversation, a later one reopens it.
+  ///
+  /// Throws [ForbiddenException] when support is switched off.
+  Future<({SupportConversation conversation, SupportMessage message})>
+  sendSupportMessage({
+    String? content,
+    List<String> attachmentIds = const [],
+    String? clientMessageId,
+    String? identifier,
+    String? email,
+    Map<String, dynamic>? deviceInfo,
+  }) async {
+    _retryIdentify();
+    final author = identifier ?? await currentIdentifier();
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        _url('/api/public/support/messages'),
+        options: await _tokenOptions(),
+        data: {
+          'identifier': author,
+          'content': ?content,
+          if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
+          'clientMessageId': clientMessageId ?? generateUuid(),
+          'email': ?email,
+          'deviceInfo': ?deviceInfo,
+        },
+      );
+      final data = response.data!;
+      final result = (
+        conversation: SupportConversation.fromJson(
+          data['conversation'] as Map<String, dynamic>,
+        ),
+        message: SupportMessage.fromJson(
+          data['message'] as Map<String, dynamic>,
+        ),
+      );
+      unawaited(_requestPushToken(author));
+      return result;
+    } on DioException catch (e) {
+      throw FeaturamException.fromDioError(e, baseUrl: _baseUrl);
+    }
+  }
+
+  /// Marks all developer messages as read.
+  Future<void> markSupportRead() async {
+    try {
+      await _dio.post<Map<String, dynamic>>(
+        _url('/api/public/support/read'),
+        options: await _tokenOptions(),
+        data: const <String, dynamic>{},
+      );
+    } on DioException catch (e) {
+      throw FeaturamException.fromDioError(e, baseUrl: _baseUrl);
+    }
+  }
+
+  /// Number of developer messages the user has not read, for a badge.
+  ///
+  /// Returns 0 when the backend has no support chat or it is switched off.
+  Future<int> getUnreadSupportCount() async {
+    try {
+      return (await getSupportConversation()).conversation?.unreadCount ?? 0;
+    } on NotFoundException {
+      return 0;
+    } on ForbiddenException {
+      return 0;
+    }
+  }
+
+  /// Registers a push token of this installation.
+  ///
+  /// Call it when the token changes, and at app start when the permission is
+  /// already granted. The [locale] selects the language of generated texts and
+  /// defaults to the device language. Returns false when the backend does not
+  /// support push notifications.
+  Future<bool> registerPushToken(
+    FeaturamaPushToken token, {
+    String? locale,
+    String? identifier,
+  }) async {
+    _retryIdentify();
+    try {
+      await _dio.put<Map<String, dynamic>>(
+        _url('/api/public/push-token'),
+        options: await _tokenOptions(),
+        data: {
+          'identifier': identifier ?? await currentIdentifier(),
+          'provider': token.provider.name,
+          'token': token.token,
+          'environment': ?token.environment?.name,
+          'locale': ?(locale ?? deviceLocale),
+        },
+      );
+      return true;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return false;
+      throw FeaturamException.fromDioError(e, baseUrl: _baseUrl);
+    }
+  }
+
+  /// Stops push notifications to this installation, for example on logout.
+  Future<void> removePushToken(FeaturamaPushProvider provider) async {
+    try {
+      await _dio.delete<Map<String, dynamic>>(
+        _url('/api/public/push-token'),
+        options: await _tokenOptions(),
+        data: {'provider': provider.name},
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return;
+      throw FeaturamException.fromDioError(e, baseUrl: _baseUrl);
+    }
+  }
+
+  Future<void> _requestPushToken(String identifier) async {
+    final request = onRequestPushToken;
+    if (request == null || _requestingPush) return;
+    _requestingPush = true;
+    try {
+      if (await readValue(_pushRequestedKey) != null) return;
+      final token = await request();
+      if (token != null) await registerPushToken(token, identifier: identifier);
+      await writeValue(_pushRequestedKey, 'true');
+    } catch (_) {
+      // Push is optional. The next message or request tries again.
+    } finally {
+      _requestingPush = false;
     }
   }
 

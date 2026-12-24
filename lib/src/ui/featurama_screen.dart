@@ -10,7 +10,7 @@ import '../models/project_config.dart';
 import 'theme/create_theme.dart';
 import 'theme/featurama_theme.dart';
 import 'strings/featurama_strings.dart';
-import 'utils/voter_id.dart';
+
 import 'components/header.dart';
 import 'components/filter_tabs.dart';
 import 'components/create_request_form.dart';
@@ -150,7 +150,8 @@ class _FeaturamaScreenState extends State<FeaturamaScreen> {
       _error = null;
     });
     try {
-      final id = widget.submitterIdentifier ?? await getOrCreateVoterId();
+      final id =
+          widget.submitterIdentifier ?? await widget.client.currentIdentifier();
       if (!mounted || version != _identityVersion) return;
       if (id.trim().isEmpty) throw StateError('Empty submitter identifier');
       setState(() => _voterId = id);
